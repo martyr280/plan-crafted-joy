@@ -14,6 +14,15 @@
 //    run_dows day (union of all active cutoff rows) that is not also no_run,
 //    searching up to 60 days. 'reduced' never moves tickets (flag only).
 //    Stale is judged on the final run date.
+//  * Confirmed by Joe Green 2026-11-30 (email "Truck run days: 5 quick
+//    questions"): a ticket that prints after a route's cutoff makes the NEXT
+//    truck. On routes with one run a week that is a full week later. This is
+//    correct behavior; do not shorten it. For capacity, compare the print date
+//    with the cutoff day of week for that route, as this function does.
+//  * P21 invoice date is NOT the ship day. NDI invoices after the truck has
+//    left, when staff have time, on no fixed schedule. Do not use invoice date
+//    to set or correct run_dows in route_cutoffs, or to score run-date
+//    accuracy. Run days change only on Joe's direct confirmation.
 // No I/O.
 
 import { addDaysISO, dowOfISO } from "@/lib/truck-capacity/cutoffs";
