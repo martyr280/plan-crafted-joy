@@ -311,6 +311,22 @@ export const listAddressQueue = createServerFn({ method: "POST" })
       .order("updated_at", { ascending: false })
       .limit(1000);
 
+    const { fetchAllRows } = await import("./supabase-fetch-all");
+    const { queueRowsFromBoard } = await import("./dispatch/address-queue");
+    const allMaps = await fetchAllRows<{ p21_ship_to_id: string }>(
+      () => db().from("samsara_address_map").select("p21_ship_to_id", { count: "exact" }),
+      { label: "dispatch address queue known ship-tos" },
+    );
+    const known = new Set(allMaps.map((p) => String(p.p21_ship_to_id)));
+    const { data: job } = await db()
+      .from("p21_bridge_jobs")
+      .select("id, result, completed_at, created_at")
+      .eq("kind", "sql.select").eq("status", "done").eq("payload->>slug", "dispatch-board")
+      .order("created_at", { ascending: false }).limit(1).maybeSingle();
+    const boardRows = queueRowsFromBoard(job?.result?.rows ?? [], known)
+      .sort((a, b) => b.ticket_count - a.ticket_count || String(a.customer_name ?? "").localeCompare(String(b.customer_name ?? "")));
+    const boardShipToIds = new Set(boardRows.map((r) => r.p21_ship_to_id));
+
     // Holds from recent builds are the other half of the queue: a ship_to that
     // never got a map row at all still needs a human.
     const { data: holds } = await db()
@@ -320,11 +336,10 @@ export const listAddressQueue = createServerFn({ method: "POST" })
       .order("created_at", { ascending: false })
       .limit(2000);
 
-    const known = new Set((pending ?? []).map((p: any) => String(p.p21_ship_to_id)));
     const extra = new Map<string, any>();
     for (const h of holds ?? []) {
       const key = String(h.p21_ship_to_id ?? "");
-      if (!key || known.has(key) || extra.has(key)) continue;
+      if (!key || known.has(key) || boardShipToIds.has(key) || extra.has(key)) continue;
       extra.set(key, {
         id: null,
         p21_ship_to_id: key,
@@ -343,7 +358,7 @@ export const listAddressQueue = createServerFn({ method: "POST" })
       });
     }
 
-    return { rows: [...(pending ?? []), ...extra.values()] };
+    return { rows: [...(pending ?? []), ...boardRows, ...extra.values()], boardPulledAt: job?.completed_at ?? null };
   });
 
 export const listSamsaraAddresses = createServerFn({ method: "POST" })
