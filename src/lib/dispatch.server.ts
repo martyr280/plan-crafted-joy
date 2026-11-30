@@ -21,6 +21,7 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { runJob } from "./p21.server";
 import { DATE_BASES, DATE_BASIS_COLUMN, type DateBasis } from "./dispatch/assign";
 import { planRunBuild, pushBlockedReason, type RunException } from "./dispatch/run-exceptions";
+import { p21CodesOf, cutoffsForCode } from "./dispatch/p21-codes";
 import {
   addDaysISO,
   localDateIn,
@@ -124,12 +125,15 @@ export const DISPATCH_VIEW_COLUMNS = [
  * on every row of the view, so runs are assigned in app code from the chosen
  * date basis (dispatch/assign.ts), not filtered in SQL. routeCode null = all rows.
  */
-export function buildDispatchViewSql(viewName: string, routeCode: string | null): string {
+export function buildDispatchViewSql(viewName: string, routeCode: string | string[] | null): string {
   const safeView = String(viewName ?? "").trim();
   if (!/^[A-Za-z0-9_]+\.[A-Za-z0-9_]+\.[A-Za-z0-9_]+$/.test(safeView)) {
     throw new Error(`Invalid dispatch view name: ${viewName}`);
   }
-  const where = routeCode == null ? "" : ` WHERE route_code = '${String(routeCode).replace(/'/g, "''")}'`;
+  const codes = routeCode == null ? null : Array.isArray(routeCode) ? routeCode : [routeCode];
+  if (codes?.length === 0) throw new Error("No P21 route codes");
+  const quoted = codes?.map((c) => `'${String(c).replace(/'/g, "''")}'`);
+  const where = !quoted ? "" : quoted.length === 1 ? ` WHERE route_code = ${quoted[0]}` : ` WHERE route_code IN (${quoted.join(", ")})`;
   return `SELECT ${DISPATCH_VIEW_COLUMNS.join(", ")} FROM ${safeView}${where}`;
 }
 
@@ -171,10 +175,10 @@ export async function runExceptionBlock(row: { route_id: string; route_code?: st
     db().from("truck_capacity_routes").select("code, p21_route_code").eq("id", row.route_id).maybeSingle(),
     db().from("route_cutoffs").select("*").eq("route_id", row.route_id).eq("active", true).limit(200),
   ]);
-  const p21Code = String((route as any)?.p21_route_code || (route as any)?.code || row.route_code || "");
-  const cutoffs = ((cutoffRows ?? []) as unknown as RouteCutoff[]).filter((c) => (c.p21_code ?? p21Code) === p21Code);
-  const exceptions = await loadRunExceptions([p21Code]);
-  return pushBlockedReason(exceptions, p21Code, String(row.run_date).slice(0, 10), cutoffs);
+  const codes = p21CodesOf(route ?? { code: row.route_code ?? null });
+  const cutoffs = (cutoffRows ?? []) as unknown as RouteCutoff[];
+  const exceptions = await loadRunExceptions(codes);
+  return codes.map((code) => pushBlockedReason(exceptions, code, String(row.run_date).slice(0, 10), cutoffsForCode(cutoffs, code))).find((m) => m !== null) ?? null;
 }
 
 export type BuildResult =
@@ -195,6 +199,11 @@ export async function buildDispatchPlanForRun(routeId: string, runDate?: string)
     .maybeSingle();
   if (routeErr) return { ok: false, error: `Route lookup failed: ${routeErr.message}` };
   if (!route) return { ok: false, error: "Route not found" };
+
+  const { data: capacitySettings } = await db().from("truck_capacity_settings")
+    .select("excluded_p21_codes").limit(1).maybeSingle();
+  const codes = p21CodesOf(route, capacitySettings?.excluded_p21_codes ?? []);
+  if (!codes.length) return { ok: false, error: "Route has no dispatchable P21 codes" };
 
   const { data: cutoffRows, error: cutErr } = await db()
     .from("route_cutoffs")
@@ -217,20 +226,17 @@ export async function buildDispatchPlanForRun(routeId: string, runDate?: string)
   }
 
   const routeCode = route.code as string;
-  const p21Code = (route.p21_route_code || routeCode) as string;
-  const codeCutoffs = cutoffs.filter((c) => (c.p21_code ?? p21Code) === p21Code);
 
   // --- Run exceptions: a no_run date is never built. ------------------------
   let exceptions: RunException[];
   try {
-    exceptions = await loadRunExceptions([p21Code]);
+    exceptions = await loadRunExceptions(codes);
   } catch (e: any) {
     return { ok: false, error: `Run exception lookup failed: ${e?.message ?? String(e)}` };
   }
-  const skippedMsgs = runDates
-    .map((d) => pushBlockedReason(exceptions, p21Code, d, codeCutoffs))
-    .filter((m): m is string => !!m);
-  const openDates = runDates.filter((d) => !pushBlockedReason(exceptions, p21Code, d, codeCutoffs));
+  const blockedMessages = (d: string) => codes.map((code) => pushBlockedReason(exceptions, code, d, cutoffsForCode(cutoffs, code)));
+  const skippedMsgs = [...new Set(runDates.flatMap(blockedMessages).filter((m): m is string => m !== null))];
+  const openDates = runDates.filter((d) => !blockedMessages(d).some((m) => m !== null));
   if (!openDates.length) return { ok: false, error: skippedMsgs.join(" ") };
 
   // --- FRESH bridge pull, gated behind the view's availability. ------------
@@ -242,7 +248,7 @@ export async function buildDispatchPlanForRun(routeId: string, runDate?: string)
   let rows: P21DispatchRow[] = [];
   let bridgeJobId: string | null = null;
   try {
-    const sql = buildDispatchViewSql(settings.viewName, p21Code);
+    const sql = buildDispatchViewSql(settings.viewName, codes);
     const { jobId, result } = await runJob("sql.select", { sql, slug: "dispatch" }, 60000);
     bridgeJobId = jobId as string;
     const all = ((result as any)?.rows ?? []) as P21DispatchRow[];
@@ -250,16 +256,19 @@ export async function buildDispatchPlanForRun(routeId: string, runDate?: string)
     // same call the Tickets-by-cutoff board makes: rolled tickets land here.
     const basis = await getDispatchDateBasis();
     const today = localDateIn("America/Chicago", new Date());
-    const planned = planRunBuild({
-      rows: all as unknown as Record<string, unknown>[],
-      dateColumn: DATE_BASIS_COLUMN[basis],
-      cutoffs: codeCutoffs,
-      p21Code,
-      runDates: openDates,
-      today,
-      exceptions,
+    rows = codes.flatMap((code) => {
+      const planned = planRunBuild({
+        rows: all.filter((r) => String(r.route_code ?? "").trim().toUpperCase() === code) as unknown as Record<string, unknown>[],
+        dateColumn: DATE_BASIS_COLUMN[basis],
+        cutoffs: cutoffsForCode(cutoffs, code),
+        p21Code: code,
+        runDates: openDates,
+        today,
+        // All codes ride one physical truck: any no_run rolls every code.
+        exceptions: exceptions.map((e) => e.kind === "no_run" ? { ...e, p21_code: code } : e),
+      });
+      return planned.build.flatMap((b) => b.rows) as unknown as P21DispatchRow[];
     });
-    rows = planned.build.flatMap((b) => b.rows) as unknown as P21DispatchRow[];
   } catch (e: any) {
     const msg = `Bridge query failed: ${e?.message ?? String(e)}`;
     await recordRunError(routeId, routeCode, openDates, tz, settings, msg, bridgeJobId);

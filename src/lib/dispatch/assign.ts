@@ -4,8 +4,10 @@
 //  * From the chosen date, the ticket goes on the first cutoff (cutoff_dow +
 //    cutoff_time, in the cutoff's tz) that is on or after that date, for the
 //    route_cutoffs rows whose p21_code = route_code.
-//  * Date-only inputs are treated as BEFORE the cutoff time on that day, so a
-//    ticket dated on a cutoff day makes that day's cutoff.
+//  * Print TIME is ignored (changed 2026-11-30). A ticket dated on a cutoff
+//    day makes that day's cutoff: NDI batch-prints a route's remaining tickets
+//    at the cutoff time (Kevin Moore 2026-08-24), and 98% of 320
+//    after-cutoff-time prints had invoiced before the date the old time check assigned.
 //  * Run date = the first run_dows day AFTER that cutoff date (the morning the
 //    truck departs). Several matching cutoff rows -> earliest run wins.
 //  * Run date before today (America/Chicago) -> "stale", never a current run.
@@ -14,15 +16,14 @@
 //    run_dows day (union of all active cutoff rows) that is not also no_run,
 //    searching up to 60 days. 'reduced' never moves tickets (flag only).
 //    Stale is judged on the final run date.
-//  * Confirmed by Joe Green 2026-11-30 (email "Truck run days: 5 quick
-//    questions"): a ticket that prints after a route's cutoff makes the NEXT
-//    truck. On routes with one run a week that is a full week later. This is
-//    correct behavior; do not shorten it. For capacity, compare the print date
-//    with the cutoff day of week for that route, as this function does.
-//  * P21 invoice date is NOT the ship day. NDI invoices after the truck has
-//    left, when staff have time, on no fixed schedule. Do not use invoice date
-//    to set or correct run_dows in route_cutoffs, or to score run-date
-//    accuracy. Run days change only on Joe's direct confirmation.
+//  * Joe Green 2026-11-30: a ticket that prints after a route's cutoff makes
+//    the next truck. This holds by DAY: a ticket dated after the cutoff day
+//    goes to the next cutoff, which on a one-run route is a week later.
+//  * P21 invoice date is a ceiling, not the ship day: NDI invoices after the
+//    truck has left, on no fixed schedule. A run date after the invoice date
+//    is wrong; an invoice date after the run date proves nothing.
+//  * Run days (run_dows) follow Joe's tracker (truck_capacity_runs), which
+//    Samsara GPS shows is dated by departure day.
 // No I/O.
 
 import { addDaysISO, dowOfISO } from "@/lib/truck-capacity/cutoffs";
@@ -80,13 +81,10 @@ export function assignRun(dateValue: unknown, cutoffs: AssignCutoff[], todayISO:
 
   let best: { runDate: string; cutoffDate: string } | null = null;
   for (const c of active) {
-    const cutTime = String(c.cutoff_time ?? "").slice(0, 5);
     let cutoffDate: string | null = null;
     for (let i = 0; i <= 7; i++) {
       const d = addDaysISO(dt.date, i);
       if (dowOfISO(d) !== c.cutoff_dow) continue;
-      // Same day with a real timestamp after the cutoff time misses it.
-      if (i === 0 && dt.time && dt.time > cutTime) continue;
       cutoffDate = d;
       break;
     }

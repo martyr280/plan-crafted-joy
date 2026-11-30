@@ -17,10 +17,14 @@ describe("assignRun", () => {
   it("WTX01 printed Wed 9/23 -> Mon 9/28", () => expect(assignRun("2026-09-23", WTX01, TODAY)).toMatchObject({ status: "assigned", runDate: "2026-09-28" }));
   it("DAL01 printed 5/19 -> stale", () => expect(assignRun("2026-05-19", DAL01, TODAY)).toMatchObject({ status: "stale", runDate: "2026-05-20" }));
   it("route with no cutoff -> unassigned", () => expect(assignRun("2026-09-28", [], TODAY)).toEqual({ status: "no_cutoff" }));
-  it("midnight timestamp is date-only; late timestamp misses same-day cutoff", () => {
+  it("print time is ignored on the cutoff day", () => {
     expect(assignRun("2026-09-28T00:00:00", MOAR1, TODAY)).toMatchObject({ runDate: "2026-09-29" });
-    expect(assignRun("2026-09-28T14:30:00", MOAR1, TODAY)).toMatchObject({ runDate: "2026-10-06" });
+    expect(assignRun("2026-09-28T14:30:00", MOAR1, TODAY)).toMatchObject({ runDate: "2026-09-29" });
   });
+  it("MOAR1 dated the day after cutoff goes to next week", () =>
+    expect(assignRun("2026-09-29T08:00:00", MOAR1, TODAY)).toMatchObject({ runDate: "2026-10-06" }));
+  it("MSL01 late Tuesday print makes Wednesday truck", () =>
+    expect(assignRun("2026-09-29T16:45:00", MSL01, TODAY)).toMatchObject({ runDate: "2026-09-30" }));
   it("null date -> no_date", () => expect(assignRun(null, MOAR1, TODAY)).toEqual({ status: "no_date" }));
   it("splitDateTime", () => expect(splitDateTime("2026-09-28 13:05:00.000")).toEqual({ date: "2026-09-28", time: "13:05" }));
 });

@@ -13,6 +13,7 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { nextCutoff, type RouteCutoff } from "@/lib/truck-capacity/cutoffs";
 import { parseSequencePaste } from "@/lib/dispatch/paste";
 import { normalizeCity, normalizeState, rankCandidates } from "@/lib/dispatch/address-match";
+import { p21CodesOf, cutoffsForCode } from "@/lib/dispatch/p21-codes";
 
 const db = () => supabaseAdmin as any;
 
@@ -99,7 +100,7 @@ export const listDispatchRuns = createServerFn({ method: "POST" })
       list.push(stop);
       cubesByRun.set(stop.dispatch_run_id, list);
     }
-    const exceptions = await loadRunExceptions((routes ?? []).map((r: any) => String(r.p21_route_code || r.code)));
+    const exceptions = await loadRunExceptions((routes ?? []).flatMap((r: any) => p21CodesOf(r)));
     const now = new Date();
     const cutoffsByRoute = new Map<string, RouteCutoff[]>();
     for (const c of (cutoffs ?? []) as RouteCutoff[]) {
@@ -111,8 +112,7 @@ export const listDispatchRuns = createServerFn({ method: "POST" })
     const rows = (routes ?? []).map((r: any) => {
       const list = cutoffsByRoute.get(r.id) ?? [];
       const next = list.length ? nextCutoff(list, now) : null;
-      const p21Code = String(r.p21_route_code || r.code);
-      const codeCutoffs = list.filter((c: any) => (c.p21_code ?? p21Code) === p21Code) as any[];
+      const codes = p21CodesOf(r);
       return {
         routeId: r.id as string,
         code: r.code as string,
@@ -171,12 +171,12 @@ export const listDispatchRuns = createServerFn({ method: "POST" })
                 pushedAt: x.pushed_at as string | null,
                 samsaraRouteId: x.samsara_route_id as string | null,
                 error: x.error as string | null,
-                exception: runFlag(
+                exception: codes.map((code) => runFlag(
                   exceptions,
-                  p21Code,
+                  code,
                   String(x.run_date).slice(0, 10),
-                  codeCutoffs,
-                ),
+                  cutoffsForCode(list, code),
+                )).find((flag) => flag !== null) ?? null,
               };
             },
           ),
@@ -223,10 +223,10 @@ export const getDispatchRun = createServerFn({ method: "POST" })
     const { runFlag } = await import("@/lib/dispatch/run-exceptions");
     const settings = await getDispatchSettings();
     const { data: rt } = await db().from("truck_capacity_routes").select("code, p21_route_code").eq("id", run.route_id).maybeSingle();
-    const p21Code = String(rt?.p21_route_code || rt?.code || run.route_code || "");
+    const codes = p21CodesOf(rt ?? { code: run.route_code });
     const { data: cuts } = await db().from("route_cutoffs").select("*").eq("route_id", run.route_id).eq("active", true).limit(200);
-    const codeCutoffs = (cuts ?? []).filter((c: any) => (c.p21_code ?? p21Code) === p21Code);
-    const exception = runFlag(await loadRunExceptions([p21Code]), p21Code, String(run.run_date).slice(0, 10), codeCutoffs);
+    const exceptions = await loadRunExceptions(codes);
+    const exception = codes.map((code) => runFlag(exceptions, code, String(run.run_date).slice(0, 10), cutoffsForCode(cuts ?? [], code))).find((flag) => flag !== null) ?? null;
     return {
       exception,
       run: {
