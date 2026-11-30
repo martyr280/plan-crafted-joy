@@ -132,8 +132,8 @@ export type CreateAddressInput = {
 };
 
 /**
- * Create a Samsara address. A circular geofence is attached when coordinates
- * are known (Samsara geocodes formattedAddress otherwise).
+ * Create a Samsara address with the required circular geofence. Samsara
+ * geocodes formattedAddress when coordinates are omitted.
  */
 export async function createAddress(input: CreateAddressInput): Promise<{ id: string; [k: string]: unknown }> {
   if (!input.name) throw new Error("Samsara address requires a name");
@@ -142,18 +142,17 @@ export async function createAddress(input: CreateAddressInput): Promise<{ id: st
     name: input.name,
     formattedAddress: input.formattedAddress,
     addressTypes: ["customer"],
+    geofence: {
+      circle: {
+        radiusMeters: Math.max(30, Math.round(input.radiusMeters ?? 150)),
+        ...(typeof input.latitude === "number" && Number.isFinite(input.latitude)
+          && typeof input.longitude === "number" && Number.isFinite(input.longitude)
+          ? { latitude: input.latitude, longitude: input.longitude } : {}),
+      },
+    },
   };
   if (input.externalIds) body.externalIds = input.externalIds;
   if (input.notes) body.notes = input.notes;
-  if (typeof input.latitude === "number" && typeof input.longitude === "number") {
-    body.geofence = {
-      circle: {
-        latitude: input.latitude,
-        longitude: input.longitude,
-        radiusMeters: Math.max(30, Math.round(input.radiusMeters ?? 100)),
-      },
-    };
-  }
   const res = await samsaraApi<{ data?: { id?: string } }>(`/addresses`, { method: "POST", body });
   const rec = (res?.data ?? (res as any)) as { id?: string };
   if (!rec?.id) throw new Error("Samsara address create returned no id");

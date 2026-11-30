@@ -536,13 +536,16 @@ function AddressQueueTab({ canWrite }: { canWrite: boolean }) {
                   <Input value={manualId} onChange={(e) => setManualId(e.target.value)} placeholder="paste or pick above" />
                 </div>
                 <div>
-                  <Label className="text-xs">Latitude (create only)</Label>
+                  <Label className="text-xs">Latitude (optional)</Label>
                   <Input value={lat} onChange={(e) => setLat(e.target.value)} placeholder="33.5207" />
                 </div>
                 <div>
-                  <Label className="text-xs">Longitude (create only)</Label>
+                  <Label className="text-xs">Longitude (optional)</Label>
                   <Input value={lng} onChange={(e) => setLng(e.target.value)} placeholder="-86.8025" />
                 </div>
+                <p className="sm:col-span-3 text-xs text-muted-foreground">
+                  Leave both blank and Samsara finds the location from the address. Check the pin in Samsara after it is created.
+                </p>
               </div>
 
               <div className="flex flex-wrap gap-2">
@@ -568,7 +571,7 @@ function AddressQueueTab({ canWrite }: { canWrite: boolean }) {
                 <Button
                   size="sm"
                   variant="outline"
-                  disabled={!canWrite || resolve.isPending || !lat || !lng}
+                  disabled={!canWrite || resolve.isPending || Boolean(lat.trim()) !== Boolean(lng.trim())}
                   onClick={async () => {
                     const res: any = await resolve.mutateAsync({
                       action: "create",
@@ -576,8 +579,7 @@ function AddressQueueTab({ canWrite }: { canWrite: boolean }) {
                       customerId: active.customer_id,
                       customerName: active.customer_name,
                       raw: { addr1: active.raw_addr1, addr2: active.raw_addr2, city: active.raw_city, state: active.raw_state, zip: active.raw_zip },
-                      latitude: Number(lat),
-                      longitude: Number(lng),
+                      ...(lat.trim() && lng.trim() ? { latitude: Number(lat), longitude: Number(lng) } : {}),
                     });
                     if (res?.ok) { toast.success("Samsara address created and mapped"); setActive(null); }
                     else toast.error(res?.error ?? "Failed");

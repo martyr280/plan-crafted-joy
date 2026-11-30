@@ -451,16 +451,19 @@ export const resolveAddress = createServerFn({ method: "POST" })
         .filter(Boolean)
         .join(", ");
       if (!formatted) return { ok: false as const, error: "Address text is required to create a Samsara address" };
-      if (typeof data.latitude !== "number" || typeof data.longitude !== "number") {
-        return { ok: false as const, error: "Latitude and longitude are required (no geocoder is configured)" };
+      const hasLatitude = typeof data.latitude === "number";
+      const hasLongitude = typeof data.longitude === "number";
+      if (hasLatitude !== hasLongitude) {
+        return { ok: false as const, error: "Enter both latitude and longitude, or leave both blank" };
       }
+      method = hasLatitude && hasLongitude ? "created" : "created_geocoded";
       try {
         const { createAddress } = await import("@/lib/samsara/routes.server");
         const rec = await createAddress({
           name: data.customerName || `P21 ${data.p21ShipToId}`,
           formattedAddress: formatted,
-          latitude: data.latitude,
-          longitude: data.longitude,
+          ...(typeof data.latitude === "number" && typeof data.longitude === "number"
+            ? { latitude: data.latitude, longitude: data.longitude } : {}),
           radiusMeters: data.radiusMeters ?? 150,
           externalIds: { p21ShipTo: String(data.p21ShipToId) },
         });
