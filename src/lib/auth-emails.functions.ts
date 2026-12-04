@@ -19,6 +19,27 @@ export const requestMagicLink = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const origin = appOrigin();
     try {
+      // RLS-AUDIT-1130: admin generateLink({type:"magiclink"}) silently CREATES the
+      // user when the email is unknown (GoTrue falls back to a signup link), which
+      // bypasses disable_signup. Only send links to accounts that already exist.
+      const { data: existing, error: lookupErr } = await supabaseAdmin
+        .from("profiles")
+        .select("id")
+        .eq("email", data.email)
+        .limit(1)
+        .maybeSingle();
+      if (lookupErr) {
+        console.error("requestMagicLink lookup failed:", lookupErr.message);
+        return { ok: true };
+      }
+      if (!existing) return { ok: true }; // same response as success: no account enumeration
+      // profiles.email is user-editable (users update own profile), so confirm against
+      // the authoritative Auth record before calling generateLink.
+      const { data: authUser, error: authErr } = await supabaseAdmin.auth.admin.getUserById(existing.id);
+      if (authErr || authUser?.user?.email?.toLowerCase() !== data.email) {
+        if (authErr) console.error("requestMagicLink auth lookup failed:", authErr.message);
+        return { ok: true };
+      }
       const { data: linkData, error } = await supabaseAdmin.auth.admin.generateLink({
         type: "magiclink",
         email: data.email,
