@@ -339,7 +339,9 @@ export function TerritoryMapView({ fixtureMode = false }: { fixtureMode?: boolea
           <Alert role="status">
             <AlertTriangle className="w-4 h-4" aria-hidden />
             <p className="font-medium">
-              {comparisonUnavailableMessage(salesData.run?.periodYear ?? 0)}
+              {salesData.run?.periodYear == null
+                ? "Comparison unavailable: the latest sales report has no year, and this map compares 2025 with 2026."
+                : comparisonUnavailableMessage(salesData.run.periodYear)}
             </p>
           </Alert>
           <div
