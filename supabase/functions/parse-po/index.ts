@@ -297,8 +297,42 @@ async function resolveSkus(supabase: any, lineItems: any[], emailText: string) {
   });
 }
 
+// NB-2 security: only trusted server callers (service-role bearer, used by
+// inbound-routing.server.ts and reExtractOrderLineItems) or a signed-in user holding
+// admin/ops_orders (Order Intake page) may run this. verify_jwt alone accepts the
+// public anon key, which let anyone spend AI credits and trigger attachment fetches.
+function timingSafeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+async function authorizeCaller(req: Request): Promise<Response | null> {
+  const deny = (status: number, error: string) =>
+    new Response(JSON.stringify({ error }), { status, headers: { ...cors, "Content-Type": "application/json" } });
+  const auth = req.headers.get("authorization") ?? "";
+  const token = auth.toLowerCase().startsWith("bearer ") ? auth.slice(7).trim() : "";
+  if (!token) return deny(401, "unauthorized");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  if (serviceKey && timingSafeEqual(token, serviceKey)) return null;
+  const admin = createClient(Deno.env.get("SUPABASE_URL")!, serviceKey);
+  const { data: userData, error: userErr } = await admin.auth.getUser(token);
+  const uid = userData?.user?.id;
+  if (userErr || !uid) return deny(401, "unauthorized");
+  // Use has_role() so the branch-manager exclusion applies exactly as in RLS.
+  for (const role of ["admin", "ops_orders"]) {
+    const { data: ok, error: roleErr } = await admin.rpc("has_role", { _user_id: uid, _role: role });
+    if (roleErr) return deny(403, "forbidden");
+    if (ok === true) return null;
+  }
+  return deny(403, "forbidden");
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
+  const denied = await authorizeCaller(req);
+  if (denied) return denied;
   try {
     const { email_content, attachments = [], customer_id } = await req.json() as {
       email_content: string;
