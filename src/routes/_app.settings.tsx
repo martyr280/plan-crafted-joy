@@ -15,7 +15,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ModuleHeader } from "@/components/shared/ModuleHeader";
-import { CheckCircle2, AlertCircle, Shield, ShieldCheck, Loader2, MoreHorizontal, UserPlus, Mail, Ban, RotateCcw, KeyRound } from "lucide-react";
+import { CheckCircle2, AlertCircle, Shield, Loader2, MoreHorizontal, UserPlus, Mail, Ban, RotateCcw, KeyRound } from "lucide-react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { P21BridgePanel } from "@/components/shared/P21BridgePanel";
@@ -187,7 +187,6 @@ function UsersAndRoles({ isAdmin, currentUserId, currentRoles }: { isAdmin: bool
   const [loading, setLoading] = useState(true);
   const [savingKey, setSavingKey] = useState<string | null>(null);
   const [filter, setFilter] = useState("");
-  const [claiming, setClaiming] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteDisplayName, setInviteDisplayName] = useState("");
@@ -242,24 +241,6 @@ function UsersAndRoles({ isAdmin, currentUserId, currentRoles }: { isAdmin: bool
       toast.error(e.message ?? "Failed to update role");
     } finally {
       setSavingKey(null);
-    }
-  }
-
-  async function claimAdmin() {
-    setClaiming(true);
-    try {
-      const { data, error } = await supabase.rpc("claim_admin_if_none");
-      if (error) throw error;
-      if (data === true) {
-        toast.success("You are now Admin. Refreshing…");
-        setTimeout(() => window.location.reload(), 600);
-      } else {
-        toast.error("An admin already exists. Ask them to grant you the role.");
-      }
-    } catch (e: any) {
-      toast.error(e.message ?? "Failed to claim admin");
-    } finally {
-      setClaiming(false);
     }
   }
 
@@ -325,13 +306,9 @@ function UsersAndRoles({ isAdmin, currentUserId, currentRoles }: { isAdmin: bool
           </div>
         </div>
         <div className="border-t pt-4">
-          <p className="text-sm text-muted-foreground mb-3">
-            If no admin has been set up yet, you can claim the Admin role for this workspace. This only works once.
+          <p className="text-sm text-muted-foreground">
+            Ask an existing admin to grant you a role.
           </p>
-          <Button onClick={claimAdmin} disabled={claiming || !currentUserId}>
-            {claiming ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <ShieldCheck className="w-4 h-4 mr-2" />}
-            Claim Admin role
-          </Button>
         </div>
       </Card>
     );
