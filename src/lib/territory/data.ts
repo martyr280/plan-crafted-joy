@@ -11,14 +11,16 @@ export type Loaded<T> = { status: "ok"; items: T } | { status: "missing" };
 
 /**
  * The territory tables are created by a separate SQL step; until then PostgREST reports them missing.
- * Only the structured missing-relation codes (PGRST205 / 42P01) count, and the message must name this
- * exact table, so permission, network or other-table errors are never hidden.
+ * Only the structured missing-relation codes (PGRST205 / 42P01) count, and the ORIGINAL database
+ * message (pgMessage, not the label-prefixed Error.message) must name this exact table as a quoted
+ * relation, so permission, network, other-table or name-prefix errors are never hidden.
  */
 export function isMissingTableError(e: unknown, table: string): boolean {
-  const err = e as { code?: unknown; message?: unknown } | null;
+  const err = e as { code?: unknown; pgMessage?: unknown } | null;
   if (err?.code !== "PGRST205" && err?.code !== "42P01") return false;
+  if (typeof err.pgMessage !== "string") return false;
   const esc = table.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`(?<![\\w])(?:public\\.)?${esc}(?![\\w])`).test(String(err.message ?? ""));
+  return new RegExp(`(?:'(?:public\\.)?${esc}'|"(?:public\\.)?${esc}")`).test(err.pgMessage);
 }
 
 const paged = <T>(query: unknown) => query as PagedQuery<T>;

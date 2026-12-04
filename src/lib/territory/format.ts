@@ -16,13 +16,15 @@ export const monthName = (m: number) => MONTHS[m - 1] ?? String(m);
 export const runPeriodLabel = (year: number, month: number) =>
   `Nelson sales report, run for ${monthName(month)} ${year}, YTD through ${monthName(month)}`;
 
-export type YearLabels = { cur: string; prev: string; fixedColumns: boolean };
+/** The report's columns are fixed: y2025 and the current-year (2026) ones. Labels never follow the run. */
+export const PRIOR_YEAR = 2025;
+export const CURRENT_YEAR = 2026;
+export const PRIOR_LABEL = String(PRIOR_YEAR);
+export const CURRENT_LABEL = String(CURRENT_YEAR);
 
-/** Year labels derived from the run. The data columns are the report's fixed y2025 / current-year ones. */
-export const yearLabels = (periodYear: number | null | undefined): YearLabels => {
-  const y = periodYear ?? 2026;
-  return { cur: String(y), prev: String(y - 1), fixedColumns: y !== 2026 };
-};
+/** Year-over-year numbers are only meaningful when the latest run is the 2026 report. */
+export const isComparableYear = (periodYear: number | null | undefined) =>
+  periodYear === CURRENT_YEAR;
 
-export const FIXED_COLUMNS_NOTE =
-  'Note: the comparison columns are the sales report\'s fixed "2025" column and its current-year column; year labels here follow the run, not the column names.';
+export const comparisonUnavailableMessage = (periodYear: number) =>
+  `Comparison unavailable: the latest sales report is for ${periodYear}, and this map compares ${PRIOR_LABEL} with ${CURRENT_LABEL}.`;

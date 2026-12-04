@@ -10,7 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { money, type YearLabels } from "@/lib/territory/format";
+import { money } from "@/lib/territory/format";
 import { THRESHOLD_RULE, type Reconciliation } from "@/lib/territory/reconcile";
 
 function Stat({ label, value }: { label: string; value: string }) {
@@ -36,11 +36,9 @@ function Scroll({ children }: { children: React.ReactNode }) {
 export function ReconciliationPanel({
   rec,
   pinsLoaded,
-  years,
 }: {
   rec: Reconciliation | null;
   pinsLoaded: boolean;
-  years: YearLabels;
 }) {
   return (
     <div className="space-y-4">
@@ -52,8 +50,7 @@ export function ReconciliationPanel({
             reference map is not the source of truth.
           </p>
           <p className="text-xs text-muted-foreground mt-1">
-            Reference {years.prev} is compared with Nelson {years.prev}; reference {years.cur} is
-            compared with Nelson {years.cur}
+            Reference 2025 is compared with Nelson 2025; reference 2026 is compared with Nelson 2026
             YTD. Pins for the same account name are summed. A pin with an unavailable value (—) is
             left out of the totals and the threshold check. {THRESHOLD_RULE}
           </p>
@@ -94,11 +91,11 @@ export function ReconciliationPanel({
                   <TableRow>
                     <TableHead>Territory</TableHead>
                     <TableHead className="text-right">Ref pins</TableHead>
-                    <TableHead className="text-right">Ref {years.prev}</TableHead>
-                    <TableHead className="text-right">Ref {years.cur}</TableHead>
+                    <TableHead className="text-right">Ref 2025</TableHead>
+                    <TableHead className="text-right">Ref 2026</TableHead>
                     <TableHead className="text-right">Nelson accts</TableHead>
-                    <TableHead className="text-right">Nelson {years.prev}</TableHead>
-                    <TableHead className="text-right">Nelson {years.cur} YTD</TableHead>
+                    <TableHead className="text-right">Nelson 2025</TableHead>
+                    <TableHead className="text-right">Nelson 2026 YTD</TableHead>
                     <TableHead>Check</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -157,10 +154,10 @@ export function ReconciliationPanel({
                     <TableRow>
                       <TableHead>Account</TableHead>
                       <TableHead className="text-right">Pins</TableHead>
-                      <TableHead className="text-right">Ref {years.prev}</TableHead>
-                      <TableHead className="text-right">Nelson {years.prev}</TableHead>
+                      <TableHead className="text-right">Ref 2025</TableHead>
+                      <TableHead className="text-right">Nelson 2025</TableHead>
                       <TableHead className="text-right">Diff</TableHead>
-                      <TableHead className="text-right">Ref {years.cur}</TableHead>
+                      <TableHead className="text-right">Ref 2026</TableHead>
                       <TableHead className="text-right">Nelson YTD</TableHead>
                       <TableHead className="text-right">Diff</TableHead>
                     </TableRow>
@@ -210,8 +207,8 @@ export function ReconciliationPanel({
                       <TableRow>
                         <TableHead>Pin name</TableHead>
                         <TableHead>Folder</TableHead>
-                        <TableHead className="text-right">{years.prev}</TableHead>
-                        <TableHead className="text-right">{years.cur}</TableHead>
+                        <TableHead className="text-right">2025</TableHead>
+                        <TableHead className="text-right">2026</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>

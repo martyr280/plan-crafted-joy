@@ -62,6 +62,8 @@ export async function fetchAllRows<T>(
         new Error(`${label}: page starting at ${from} failed: ${error.message ?? String(error)}`),
         {
           code: error.code,
+          // The original database/PostgREST message, without the label prefix.
+          pgMessage: error.message,
         },
       );
     }

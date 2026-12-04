@@ -10,9 +10,9 @@ import {
   type Status,
   type Territory,
 } from "@/lib/territory/accounts";
-import { money, pct, type YearLabels } from "@/lib/territory/format";
+import { money, pct } from "@/lib/territory/format";
 import { fitPoints } from "@/lib/territory/geometry";
-import { statusLabel, statusSvgInner, STATUS_META } from "@/lib/territory/status";
+import { statusSvgInner, STATUS_META } from "@/lib/territory/status";
 
 export type MapTerritory = Territory & { color: string };
 
@@ -45,12 +45,10 @@ function Popup1({
   a,
   basis,
   territoryName,
-  years,
 }: {
   a: LocatedAccount;
   basis: Basis;
   territoryName: string;
-  years: YearLabels;
 }) {
   const cur = currentValue(a, basis);
   const s = accountStatus(a, basis);
@@ -63,13 +61,13 @@ function Popup1({
       </p>
       <p>Territory: {territoryName}</p>
       <p>
-        {years.prev}: {money(a.y2025)} ·{" "}
-        {basis === "annualized" ? `${years.cur} annualized` : `${years.cur} YTD`}: {money(cur)}
+        2025: {money(a.y2025)} · {basis === "annualized" ? "2026 annualized" : "2026 YTD"}:{" "}
+        {money(cur)}
       </p>
       <p>
         Change: {money(ch)}
         {a.y2025 > 0 ? ` (${pct(ch / a.y2025)})` : ""} — {STATUS_META[s].glyph}{" "}
-        {statusLabel(s, years)}
+        {STATUS_META[s].label}
       </p>
       <p className="text-slate-600">
         {a.locationSource === "pin"
@@ -86,14 +84,12 @@ export default function TerritoryLeafletMap({
   basis,
   territoryName,
   fitToken,
-  years,
 }: {
   territories: MapTerritory[];
   accounts: LocatedAccount[];
   basis: Basis;
   territoryName: (id: string) => string;
   fitToken: string;
-  years: YearLabels;
 }) {
   const points = useMemo(
     () =>
@@ -129,12 +125,7 @@ export default function TerritoryLeafletMap({
             {a.name}
           </Tooltip>
           <Popup>
-            <Popup1
-              a={a}
-              basis={basis}
-              territoryName={territoryName(a.territoryId)}
-              years={years}
-            />
+            <Popup1 a={a} basis={basis} territoryName={territoryName(a.territoryId)} />
           </Popup>
         </Marker>
       ))}

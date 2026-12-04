@@ -1,5 +1,4 @@
 import type { Status } from "./accounts";
-import type { YearLabels } from "./format";
 
 // Colour + glyph + words, so status never relies on colour alone.
 export const STATUS_META: Record<
@@ -28,14 +27,6 @@ export const STATUS_META: Record<
     text: "text-muted-foreground",
   },
 };
-
-/** Status label with the run's year labels in place of fixed years. */
-export const statusLabel = (s: Status, y: YearLabels) =>
-  s === "new"
-    ? `New (no ${y.prev} sales)`
-    : s === "lost"
-      ? `Lost (no ${y.cur} sales)`
-      : STATUS_META[s].label;
 
 /** Marker shapes on an 18x18 viewBox; the map markers and the legend both render from these. */
 export const STATUS_SHAPES: Record<Status, (c: string) => string> = {
