@@ -140,7 +140,10 @@ export async function loadPins(): Promise<Loaded<Pin[]>> {
 
 /** Public-domain Census gazetteer centroids, fetched lazily. */
 export async function loadCentroids(): Promise<Centroids> {
-  const res = await fetch("/geo/us-place-centroids.json");
-  if (!res.ok) throw new Error("centroids unavailable");
-  return (await res.json()) as Centroids;
+  const responses = await Promise.all(
+    [1, 2, 3, 4].map((n) => fetch(`/geo/us-place-centroids-${n}.json`)),
+  );
+  if (responses.some((res) => !res.ok)) throw new Error("centroids unavailable");
+  const parts = (await Promise.all(responses.map((res) => res.json()))) as Centroids[];
+  return Object.assign({}, ...parts) as Centroids;
 }
