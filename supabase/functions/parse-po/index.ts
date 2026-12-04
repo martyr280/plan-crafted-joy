@@ -320,14 +320,13 @@ async function authorizeCaller(req: Request): Promise<Response | null> {
   const { data: userData, error: userErr } = await admin.auth.getUser(token);
   const uid = userData?.user?.id;
   if (userErr || !uid) return deny(401, "unauthorized");
-  const { data: roles, error: roleErr } = await admin
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", uid)
-    .in("role", ["admin", "ops_orders"])
-    .limit(1);
-  if (roleErr || !roles?.length) return deny(403, "forbidden");
-  return null;
+  // Use has_role() so the branch-manager exclusion applies exactly as in RLS.
+  for (const role of ["admin", "ops_orders"]) {
+    const { data: ok, error: roleErr } = await admin.rpc("has_role", { _user_id: uid, _role: role });
+    if (roleErr) return deny(403, "forbidden");
+    if (ok === true) return null;
+  }
+  return deny(403, "forbidden");
 }
 
 serve(async (req) => {
