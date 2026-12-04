@@ -188,7 +188,15 @@ function WebhooksPage() {
 
                 {selected.body_html && (
                   <Section title="Body (HTML preview)">
-                    <div className="text-sm bg-muted/40 p-3 rounded overflow-x-auto max-h-96 prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: selected.body_html }} />
+                    {/* Inbound email HTML is untrusted (stored XSS risk). Render it in a fully
+                        sandboxed iframe: no scripts, no same-origin access, no forms/popups. */}
+                    <iframe
+                      title="Email HTML preview"
+                      sandbox=""
+                      referrerPolicy="no-referrer"
+                      srcDoc={selected.body_html}
+                      className="w-full h-96 bg-white rounded border"
+                    />
                   </Section>
                 )}
 
