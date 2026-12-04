@@ -23,7 +23,7 @@ export const EXPECTED: Record<string, { anon: false; authenticated: boolean }> =
   bm_save_draft: { anon: false, authenticated: false },
   bm_stage: { anon: false, authenticated: false },
   handle_new_user: { anon: false, authenticated: false },
-  claim_admin_if_none: { anon: false, authenticated: true },
+  claim_admin_if_none: { anon: false, authenticated: false }, // NB-2 0025: service_role only
   current_sales_rep_code: { anon: false, authenticated: true },
   current_user_is_branch_bound: { anon: false, authenticated: true },
   has_role: { anon: false, authenticated: true },
