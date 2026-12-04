@@ -345,7 +345,7 @@ export function TerritoryMapView({ fixtureMode = false }: { fixtureMode?: boolea
             </p>
           </Alert>
           <div
-            className="h-[420px] w-full min-w-0 rounded-md overflow-hidden border"
+            className="h-[420px] w-full min-w-0 rounded-md overflow-hidden border focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background"
             role="region"
             aria-label="Territory outlines"
           >
@@ -450,7 +450,7 @@ export function TerritoryMapView({ fixtureMode = false }: { fixtureMode?: boolea
 
             <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_16rem]">
               <div
-                className="h-[420px] w-full min-w-0 rounded-md overflow-hidden border"
+                className="h-[420px] w-full min-w-0 rounded-md overflow-hidden border focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background"
                 role="region"
                 aria-label="Territory map. The account table below has the same data."
               >

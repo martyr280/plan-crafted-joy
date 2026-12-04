@@ -120,6 +120,7 @@ export default function TerritoryLeafletMap({
           position={[a.lat as number, a.lon as number]}
           icon={statusIcon(accountStatus(a, basis))}
           title={a.name}
+          keyboard={false}
         >
           <Tooltip direction="top" offset={[0, -8]}>
             {a.name}
