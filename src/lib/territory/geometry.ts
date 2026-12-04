@@ -43,3 +43,30 @@ export function findTerritory<T extends { id: string; geometry: TerritoryGeometr
   for (const t of territories) if (inGeometry(lon, lat, t.geometry)) return t;
   return null;
 }
+
+/** Every [lat, lon] vertex of a geometry (outer rings and holes), for bounds. */
+export function geometryPoints(g: TerritoryGeometry | null | undefined): [number, number][] {
+  if (!g || !Array.isArray(g.coordinates)) return [];
+  const polys: PolygonCoords[] =
+    g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : [];
+  const out: [number, number][] = [];
+  for (const poly of polys)
+    for (const ring of poly)
+      for (const [lon, lat] of ring)
+        if (Number.isFinite(lat) && Number.isFinite(lon)) out.push([lat, lon]);
+  return out;
+}
+
+const inContiguousUs = ([lat, lon]: [number, number]) =>
+  lat >= 24 && lat <= 50 && lon >= -125 && lon <= -66;
+
+/** Points to fit the map to: territory outlines when loaded, else accounts trimmed to the contiguous US. */
+export function fitPoints(
+  territories: { geometry: TerritoryGeometry }[],
+  accounts: [number, number][],
+): [number, number][] {
+  const poly = territories.flatMap((t) => geometryPoints(t.geometry));
+  if (poly.length) return poly;
+  const us = accounts.filter(inContiguousUs);
+  return us.length ? us : accounts;
+}

@@ -1,6 +1,7 @@
 // INTERNAL reconciliation: Nelson's sales report (source of truth) vs the reference map's pin values.
 import {
   currentValue,
+  isInactive,
   NOT_LOADED,
   NO_LOCATION,
   OUTSIDE,
@@ -26,12 +27,14 @@ export type MatchRow = {
   pinName: string;
   nelsonName: string;
   pinCount: number;
-  ref2025: number;
-  ref2026: number;
+  ref2025: number | null; // null = a pin in the group has no value (unavailable)
+  ref2026: number | null;
   nelson2025: number;
   nelsonYtd: number;
-  diff2025: number;
-  diff2026: number;
+  diff2025: number | null;
+  diff2026: number | null;
+  /** Some reference value is unavailable, so the comparison is excluded from the threshold flag. */
+  incomplete: boolean;
   over: boolean;
 };
 
@@ -39,6 +42,8 @@ export type TerritoryRecon = {
   id: string;
   label: string;
   refAccounts: number;
+  /** Pins with an unavailable 2025 or 2026 value; left out of the reference totals. */
+  refExcluded: number;
   ref2025: number;
   ref2026: number;
   nelsonAccounts: number;
@@ -51,6 +56,8 @@ export type Reconciliation = {
   pinsTotal: number;
   matchedPins: number;
   matchRate: number | null;
+  /** Pins with an unavailable value, excluded from totals and threshold checks. */
+  excludedPins: number;
   unmatchedPins: Pin[];
   nelsonNotOnMap: Account[];
   rows: MatchRow[];
@@ -86,8 +93,9 @@ export function reconcile(
   const rows: MatchRow[] = [];
   for (const [k, ps] of pinsByKey) {
     const ns = nelsonByKey.get(k)!;
-    const ref2025 = ps.reduce((s, p) => s + p.sales2025, 0);
-    const ref2026 = ps.reduce((s, p) => s + p.sales2026, 0);
+    const incomplete = ps.some((p) => p.sales2025 === null || p.sales2026 === null);
+    const ref2025 = incomplete ? null : ps.reduce((s, p) => s + (p.sales2025 ?? 0), 0);
+    const ref2026 = incomplete ? null : ps.reduce((s, p) => s + (p.sales2026 ?? 0), 0);
     const nelson2025 = ns.reduce((s, a) => s + a.y2025, 0);
     const nelsonYtd = ns.reduce((s, a) => s + a.yCurrent, 0);
     rows.push({
@@ -99,20 +107,21 @@ export function reconcile(
       ref2026,
       nelson2025,
       nelsonYtd,
-      diff2025: ref2025 - nelson2025,
-      diff2026: ref2026 - nelsonYtd,
-      over: overThreshold(ref2025, nelson2025) || overThreshold(ref2026, nelsonYtd),
+      diff2025: ref2025 === null ? null : ref2025 - nelson2025,
+      diff2026: ref2026 === null ? null : ref2026 - nelsonYtd,
+      incomplete,
+      over:
+        ref2025 !== null &&
+        ref2026 !== null &&
+        (overThreshold(ref2025, nelson2025) || overThreshold(ref2026, nelsonYtd)),
     });
   }
-  rows.sort(
-    (a, b) =>
-      Math.max(Math.abs(b.diff2025), Math.abs(b.diff2026)) -
-      Math.max(Math.abs(a.diff2025), Math.abs(a.diff2026)),
-  );
+  const size = (r: MatchRow) => Math.max(Math.abs(r.diff2025 ?? 0), Math.abs(r.diff2026 ?? 0));
+  rows.sort((a, b) => size(b) - size(a));
 
   const pinKeys = new Set(pins.map((p) => normalizeAccountName(p.name)));
   const nelsonNotOnMap = accounts.filter(
-    (a) => (a.y2025 > 0 || a.yCurrent > 0) && !pinKeys.has(a.nameKey),
+    (a) => !isInactive(a.y2025, a.yCurrent) && !pinKeys.has(a.nameKey),
   );
 
   // Territory totals: reference by the pin's folder vs Nelson by point-in-polygon.
@@ -121,6 +130,7 @@ export function reconcile(
     id,
     label,
     refAccounts: 0,
+    refExcluded: 0,
     ref2025: 0,
     ref2026: 0,
     nelsonAccounts: 0,
@@ -140,15 +150,21 @@ export function reconcile(
   };
   for (const t of territories ?? []) get(t.id, t.name);
   const idByRaw = new Map((territories ?? []).map((t) => [t.rawName, t.id]));
+  let excludedPins = 0;
   for (const p of pins) {
     const id = (p.territoryRaw && idByRaw.get(p.territoryRaw)) || "__ref_other";
     const t = get(id, id === "__ref_other" ? "Pins in no matching folder" : "");
+    if (p.sales2025 === null || p.sales2026 === null) {
+      t.refExcluded++;
+      excludedPins++;
+      continue;
+    }
     t.refAccounts++;
     t.ref2025 += p.sales2025;
     t.ref2026 += p.sales2026;
   }
   for (const a of accounts) {
-    if (a.y2025 <= 0 && a.yCurrent <= 0) continue;
+    if (isInactive(a.y2025, a.yCurrent)) continue;
     const label =
       a.territoryId === OUTSIDE
         ? "Outside territories"
@@ -169,6 +185,7 @@ export function reconcile(
     pinsTotal: pins.length,
     matchedPins,
     matchRate: pins.length ? matchedPins / pins.length : null,
+    excludedPins,
     unmatchedPins,
     nelsonNotOnMap,
     rows,

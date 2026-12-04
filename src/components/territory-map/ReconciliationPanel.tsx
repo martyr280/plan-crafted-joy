@@ -10,7 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { money } from "@/lib/territory/format";
+import { money, type YearLabels } from "@/lib/territory/format";
 import { THRESHOLD_RULE, type Reconciliation } from "@/lib/territory/reconcile";
 
 function Stat({ label, value }: { label: string; value: string }) {
@@ -36,9 +36,11 @@ function Scroll({ children }: { children: React.ReactNode }) {
 export function ReconciliationPanel({
   rec,
   pinsLoaded,
+  years,
 }: {
   rec: Reconciliation | null;
   pinsLoaded: boolean;
+  years: YearLabels;
 }) {
   return (
     <div className="space-y-4">
@@ -50,8 +52,10 @@ export function ReconciliationPanel({
             reference map is not the source of truth.
           </p>
           <p className="text-xs text-muted-foreground mt-1">
-            Reference 2025 is compared with Nelson 2025; reference 2026 is compared with Nelson 2026
-            YTD. Pins for the same account name are summed. {THRESHOLD_RULE}
+            Reference {years.prev} is compared with Nelson {years.prev}; reference {years.cur} is
+            compared with Nelson {years.cur}
+            YTD. Pins for the same account name are summed. A pin with an unavailable value (—) is
+            left out of the totals and the threshold check. {THRESHOLD_RULE}
           </p>
         </div>
       </Alert>
@@ -62,12 +66,16 @@ export function ReconciliationPanel({
         </Card>
       ) : (
         <>
-          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+          <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">
             <Stat label="Pins total" value={rec.pinsTotal.toLocaleString()} />
             <Stat label="Matched pins" value={rec.matchedPins.toLocaleString()} />
             <Stat
               label="Match rate"
               value={rec.matchRate === null ? "—" : `${(rec.matchRate * 100).toFixed(1)}%`}
+            />
+            <Stat
+              label="Pins excluded (value unavailable)"
+              value={rec.excludedPins.toLocaleString()}
             />
             <Stat label="Unmatched pins" value={rec.unmatchedPins.length.toLocaleString()} />
             <Stat
@@ -86,11 +94,11 @@ export function ReconciliationPanel({
                   <TableRow>
                     <TableHead>Territory</TableHead>
                     <TableHead className="text-right">Ref pins</TableHead>
-                    <TableHead className="text-right">Ref 2025</TableHead>
-                    <TableHead className="text-right">Ref 2026</TableHead>
+                    <TableHead className="text-right">Ref {years.prev}</TableHead>
+                    <TableHead className="text-right">Ref {years.cur}</TableHead>
                     <TableHead className="text-right">Nelson accts</TableHead>
-                    <TableHead className="text-right">Nelson 2025</TableHead>
-                    <TableHead className="text-right">Nelson 2026 YTD</TableHead>
+                    <TableHead className="text-right">Nelson {years.prev}</TableHead>
+                    <TableHead className="text-right">Nelson {years.cur} YTD</TableHead>
                     <TableHead>Check</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -100,6 +108,12 @@ export function ReconciliationPanel({
                       <TableCell className="font-medium">{t.label || "Unlabeled"}</TableCell>
                       <TableCell className="text-right tabular-nums">
                         {t.refAccounts.toLocaleString()}
+                        {t.refExcluded > 0 && (
+                          <span className="text-muted-foreground text-xs">
+                            {" "}
+                            (+{t.refExcluded.toLocaleString()} excluded)
+                          </span>
+                        )}
                       </TableCell>
                       <TableCell className="text-right tabular-nums">{money(t.ref2025)}</TableCell>
                       <TableCell className="text-right tabular-nums">{money(t.ref2026)}</TableCell>
@@ -126,6 +140,12 @@ export function ReconciliationPanel({
             <h3 id="rec-over" className="font-semibold">
               Accounts over threshold ({rec.overRows.length.toLocaleString()})
             </h3>
+            {rec.rows.some((r) => r.incomplete) && (
+              <p className="text-xs text-muted-foreground">
+                {rec.rows.filter((r) => r.incomplete).length.toLocaleString()} matched accounts have
+                an unavailable reference value and are not checked against the threshold.
+              </p>
+            )}
             {rec.overRows.length === 0 ? (
               <p className="text-sm text-muted-foreground">
                 No matched account is over the threshold.
@@ -137,10 +157,10 @@ export function ReconciliationPanel({
                     <TableRow>
                       <TableHead>Account</TableHead>
                       <TableHead className="text-right">Pins</TableHead>
-                      <TableHead className="text-right">Ref 2025</TableHead>
-                      <TableHead className="text-right">Nelson 2025</TableHead>
+                      <TableHead className="text-right">Ref {years.prev}</TableHead>
+                      <TableHead className="text-right">Nelson {years.prev}</TableHead>
                       <TableHead className="text-right">Diff</TableHead>
-                      <TableHead className="text-right">Ref 2026</TableHead>
+                      <TableHead className="text-right">Ref {years.cur}</TableHead>
                       <TableHead className="text-right">Nelson YTD</TableHead>
                       <TableHead className="text-right">Diff</TableHead>
                     </TableRow>
@@ -190,8 +210,8 @@ export function ReconciliationPanel({
                       <TableRow>
                         <TableHead>Pin name</TableHead>
                         <TableHead>Folder</TableHead>
-                        <TableHead className="text-right">2025</TableHead>
-                        <TableHead className="text-right">2026</TableHead>
+                        <TableHead className="text-right">{years.prev}</TableHead>
+                        <TableHead className="text-right">{years.cur}</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>

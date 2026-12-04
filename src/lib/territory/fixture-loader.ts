@@ -46,8 +46,8 @@ export async function fixturePins(): Promise<Pin[]> {
     name: p.name,
     folder: p.folder ?? null,
     territoryRaw: p.territory_raw ?? null,
-    sales2025: Number(p.sales_2025 ?? 0),
-    sales2026: Number(p.sales_2026 ?? 0),
+    sales2025: p.sales_2025 == null ? null : Number(p.sales_2025),
+    sales2026: p.sales_2026 == null ? null : Number(p.sales_2026),
     lat: Number(p.lat),
     lon: Number(p.lon),
   }));

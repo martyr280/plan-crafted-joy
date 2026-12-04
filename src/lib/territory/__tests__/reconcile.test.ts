@@ -126,3 +126,37 @@ describe("reconcile", () => {
     expect(e.territories).toEqual([]);
   });
 });
+
+describe("unavailable pin values and negative sales", () => {
+  const acc = aggregateAccounts([
+    row({ cust_code: "1", customer_name: "Alpha Inc", y2025: 1000, y_current: 1000 }),
+    row({ cust_code: "2", customer_name: "Neg Co", y2025: -500, y_current: -100 }),
+  ]).map((a) =>
+    locateAccount(a, { pinsByName: new Map(), centroids: null, boxes: null, territories: terr }),
+  );
+  it("keeps NULL pin sales null and excludes them from flags and totals", () => {
+    const r = reconcile(
+      acc,
+      [
+        pin({ name: "Alpha", sales2025: null, sales2026: 900000 }),
+        pin({ name: "Other", sales2025: 10, sales2026: 10 }),
+      ],
+      terr,
+    );
+    const row1 = r.rows.find((x) => x.key === "ALPHA")!;
+    expect([row1.ref2025, row1.diff2025, row1.incomplete, row1.over]).toEqual([
+      null,
+      null,
+      true,
+      false,
+    ]);
+    expect(r.excludedPins).toBe(1);
+    const t1 = r.territories.find((t) => t.id === "t1")!;
+    expect([t1.refAccounts, t1.refExcluded, t1.ref2025, t1.ref2026]).toEqual([1, 1, 10, 10]);
+  });
+  it("counts accounts with negative sales as having sales", () => {
+    const r = reconcile(acc, [], terr);
+    expect(r.nelsonNotOnMap.map((a) => a.custCode).sort()).toEqual(["1", "2"]);
+    expect(r.territories.reduce((n, t) => n + t.nelsonAccounts, 0)).toBe(2);
+  });
+});

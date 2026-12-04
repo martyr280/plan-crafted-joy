@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { findTerritory, inGeometry, type TerritoryGeometry } from "../geometry";
+import {
+  findTerritory,
+  fitPoints,
+  geometryPoints,
+  inGeometry,
+  type TerritoryGeometry,
+} from "../geometry";
 
 const square = (a: number, b: number) => [
   [a, a],
@@ -38,5 +44,36 @@ describe("inGeometry", () => {
     expect(findTerritory(1, 1, ts)?.id).toBe("a");
     expect(findTerritory(8, 8, ts)?.id).toBe("b");
     expect(findTerritory(50, 50, ts)).toBeNull();
+  });
+});
+
+describe("fitPoints", () => {
+  const poly = {
+    type: "Polygon" as const,
+    coordinates: [
+      [
+        [-100, 30],
+        [-90, 30],
+        [-90, 40],
+        [-100, 30],
+      ],
+    ],
+  };
+  it("fits to territory outlines when loaded", () => {
+    expect(geometryPoints(poly)).toHaveLength(4);
+    expect(fitPoints([{ geometry: poly }], [[34, -118]])).toEqual(geometryPoints(poly));
+  });
+  it("else trims accounts to the contiguous US", () => {
+    const pts: [number, number][] = [
+      [34, -118.5 + 40],
+      [18, -66],
+      [38, -90],
+      [21, -157],
+    ];
+    expect(fitPoints([], pts)).toEqual([
+      [34, -78.5],
+      [38, -90],
+    ]);
+    expect(fitPoints([], [[18, -66]])).toEqual([[18, -66]]);
   });
 });

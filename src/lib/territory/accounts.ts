@@ -27,8 +27,8 @@ export type Pin = {
   name: string;
   folder: string | null;
   territoryRaw: string | null;
-  sales2025: number;
-  sales2026: number;
+  sales2025: number | null; // null = unavailable in the reference data
+  sales2026: number | null;
   lat: number;
   lon: number;
 };
@@ -122,12 +122,15 @@ export function aggregateAccounts(rows: SalesRow[]): Account[] {
 export const currentValue = (a: Account, basis: Basis) =>
   basis === "annualized" ? a.annCurrent : a.yCurrent;
 
+/** No sales in either period means exactly zero in both; negatives (credits) are real activity. */
+export const isInactive = (prev: number, cur: number) => prev === 0 && cur === 0;
+
 export function classify(prev: number, cur: number): Status {
+  if (isInactive(prev, cur)) return "none";
   const p = Math.round(prev);
   const c = Math.round(cur);
-  if (p <= 0 && c <= 0) return "none";
-  if (p <= 0) return "new";
-  if (c <= 0) return "lost";
+  if (p <= 0 && c > 0) return "new";
+  if (p > 0 && c <= 0) return "lost";
   if (c > p) return "up";
   if (c < p) return "down";
   return "flat";
@@ -169,7 +172,11 @@ export function indexPins(pins: Pin[]): Map<string, Pin[]> {
   return m;
 }
 
-/** Pin sharing the name: first one inside the account's state box, else the first. */
+/**
+ * Pin sharing the name: the first one inside the account's state box. A single pin is used as is; when
+ * several share the name and none is in the state (or the state is unknown), no pin is taken and the
+ * caller falls back to the city center.
+ */
 export function pickPin(
   list: Pin[] | undefined,
   state: string | null,
@@ -184,7 +191,7 @@ export function pickPin(
     );
     if (hit) return hit;
   }
-  return list[0];
+  return list.length === 1 ? list[0] : null;
 }
 
 export type LocateInput = {
@@ -277,7 +284,7 @@ export type Filters = {
 
 export function applyFilters(list: LocatedAccount[], f: Filters, basis: Basis): LocatedAccount[] {
   return list.filter((a) => {
-    if (!f.showInactive && accountStatus(a, basis) === "none") return false;
+    if (!f.showInactive && isInactive(a.y2025, currentValue(a, basis))) return false;
     if (f.territories.length && !f.territories.includes(a.territoryId)) return false;
     if (f.reps.length && !a.repCodes.some((r) => f.reps.includes(r))) return false;
     if (f.bgs.length && !f.bgs.includes(a.bg)) return false;

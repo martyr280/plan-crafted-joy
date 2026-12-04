@@ -9,10 +9,16 @@ export type RunInfo = { id: string; periodYear: number; periodMonth: number };
 export type SalesData = { run: RunInfo | null; rows: SalesRow[] };
 export type Loaded<T> = { status: "ok"; items: T } | { status: "missing" };
 
-/** The territory tables are created by a separate SQL step; until then PostgREST reports them missing. */
-export function isMissingTableError(e: unknown): boolean {
-  const msg = String((e as { message?: unknown } | null)?.message ?? e ?? "");
-  return /PGRST205|42P01|does not exist|schema cache|could not find the table|\b404\b/i.test(msg);
+/**
+ * The territory tables are created by a separate SQL step; until then PostgREST reports them missing.
+ * Only the structured missing-relation codes (PGRST205 / 42P01) count, and the message must name this
+ * exact table, so permission, network or other-table errors are never hidden.
+ */
+export function isMissingTableError(e: unknown, table: string): boolean {
+  const err = e as { code?: unknown; message?: unknown } | null;
+  if (err?.code !== "PGRST205" && err?.code !== "42P01") return false;
+  const esc = table.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(?<![\\w])(?:public\\.)?${esc}(?![\\w])`).test(String(err.message ?? ""));
 }
 
 const paged = <T>(query: unknown) => query as PagedQuery<T>;
@@ -79,7 +85,7 @@ export async function loadTerritories(): Promise<Loaded<Territory[]>> {
       })),
     };
   } catch (e) {
-    if (isMissingTableError(e)) return { status: "missing" };
+    if (isMissingTableError(e, "sales_territories")) return { status: "missing" };
     throw e;
   }
 }
@@ -118,14 +124,14 @@ export async function loadPins(): Promise<Loaded<Pin[]>> {
         name: r.account_name,
         folder: r.folder,
         territoryRaw: r.territory_raw,
-        sales2025: Number(r.sales_2025 ?? 0),
-        sales2026: Number(r.sales_2026 ?? 0),
+        sales2025: r.sales_2025 === null ? null : Number(r.sales_2025),
+        sales2026: r.sales_2026 === null ? null : Number(r.sales_2026),
         lat: Number(r.lat),
         lon: Number(r.lon),
       })),
     };
   } catch (e) {
-    if (isMissingTableError(e)) return { status: "missing" };
+    if (isMissingTableError(e, "sales_territory_reference_pins")) return { status: "missing" };
     throw e;
   }
 }

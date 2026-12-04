@@ -70,6 +70,14 @@ describe("classify", () => {
     expect(classify(50, 0)).toBe("lost");
     expect(classify(0, 0)).toBe("none");
   });
+  it("is inactive only when both values are exactly zero; negatives stay active", () => {
+    expect(classify(-100, -50)).toBe("up");
+    expect(classify(-50, -100)).toBe("down");
+    expect(classify(-100, -100)).toBe("flat");
+    expect(classify(-100, 0)).not.toBe("none");
+    expect(classify(0, -25)).not.toBe("none");
+    expect(classify(100, -25)).toBe("lost");
+  });
 });
 
 const square = (a: number, b: number) => [
@@ -131,16 +139,38 @@ describe("locateAccount", () => {
     expect(none.locationSource).toBe("none");
     expect(none.territoryId).toBe(NO_LOCATION);
   });
-  it("picks the pin inside the account's state, else the first", () => {
+  it("with several same-name pins and none in the state, falls back to the city center", () => {
+    const boxes = stateBoxes(centroids);
+    const pins = indexPins([pin({ lat: 40, lon: -75 }), pin({ lat: 41, lon: -76 })]);
+    const r = locateAccount(acct, { pinsByName: pins, centroids, boxes, territories: null });
+    expect(r.locationSource).toBe("city");
+    expect([r.lon, r.lat]).toEqual([-95, 29.7]);
+    const noCity = locateAccount(acct, {
+      pinsByName: pins,
+      centroids: {},
+      boxes: null,
+      territories: null,
+    });
+    expect(noCity.locationSource).toBe("none");
+    // a lone pin is still used
+    const one = locateAccount(acct, {
+      pinsByName: indexPins([pin({ lat: 40, lon: -75 })]),
+      centroids,
+      boxes,
+      territories: null,
+    });
+    expect(one.locationSource).toBe("pin");
+  });
+  it("picks the pin inside the account's state, never just the first", () => {
     const boxes = stateBoxes(centroids);
     const pins = indexPins([pin({ lat: 35, lon: -97 }), pin({ lat: 30, lon: -98 })]);
     expect(locateAccount(acct, { pinsByName: pins, centroids, boxes, territories: null }).lat).toBe(
       30,
     );
     const ok = aggregateAccounts([row({ state: "ZZ" })])[0];
-    expect(locateAccount(ok, { pinsByName: pins, centroids, boxes, territories: null }).lat).toBe(
-      35,
-    );
+    const r = locateAccount(ok, { pinsByName: pins, centroids, boxes, territories: null });
+    expect(r.locationSource).toBe("none"); // no pin in ZZ, and no ZZ city centroid either
+    expect(r.lat).toBeNull();
   });
   it("territory states: inside, outside, not loaded", () => {
     expect(
@@ -183,5 +213,30 @@ describe("totals and filters", () => {
     expect(applyFilters(accts, { ...f, showInactive: true }, "ytd")).toHaveLength(3);
     expect(applyFilters(accts, { ...f, reps: ["B"] }, "ytd")).toHaveLength(1);
     expect(applyFilters(accts, { ...f, bgs: ["ISG"] }, "ytd")[0].custCode).toBe("2");
+  });
+});
+
+describe("negative sales", () => {
+  it("keeps accounts with negative values in totals and the default filter", () => {
+    const rows = aggregateAccounts([
+      row({ cust_code: "N", y2025: -100, y_current: -50, ann_current: -60 }),
+      row({ cust_code: "Z", y2025: 0, y_current: 0, ann_current: 0 }),
+      row({ cust_code: "P", y2025: 200, y_current: 100, ann_current: 120 }),
+    ]);
+    const loc = rows.map((a) => ({
+      ...a,
+      lat: null,
+      lon: null,
+      locationSource: "none" as const,
+      territoryId: NO_LOCATION,
+    }));
+    const f = applyFilters(
+      loc,
+      { territories: [], reps: [], bgs: [], showInactive: false },
+      "annualized",
+    );
+    expect(f.map((a) => a.custCode).sort()).toEqual(["N", "P"]);
+    const t = totalsFor(f, "annualized");
+    expect([t.prev, t.cur, t.accounts]).toEqual([100, 60, 2]);
   });
 });

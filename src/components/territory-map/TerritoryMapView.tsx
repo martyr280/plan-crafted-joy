@@ -42,15 +42,17 @@ import {
   type LocatedAccount,
 } from "@/lib/territory/accounts";
 import { loadCentroids, loadPins, loadSales, loadTerritories } from "@/lib/territory/data";
-import { money, pct, runPeriodLabel } from "@/lib/territory/format";
+import { FIXED_COLUMNS_NOTE, money, pct, runPeriodLabel, yearLabels } from "@/lib/territory/format";
 import { reconcile } from "@/lib/territory/reconcile";
 import {
   NO_BG_LABEL,
   NO_LOCATION_LABEL,
   NOT_LOADED_LABEL,
   OUTSIDE_LABEL,
-  STATUS_META,
   STATUS_ORDER,
+  statusLabel,
+  statusSvgInner,
+  STATUS_META,
   TERRITORY_COLORS,
 } from "@/lib/territory/status";
 import { MultiSelectFilter } from "./MultiSelectFilter";
@@ -101,13 +103,30 @@ export function TerritoryMapView({ fixtureMode = false }: { fixtureMode?: boolea
   const cent = useQuery({
     queryKey: ["territory-centroids"],
     queryFn: loadCentroids,
-    enabled: !!sales.data,
     staleTime: Infinity,
     retry: 1,
   });
 
-  const territories = terr.data?.status === "ok" ? terr.data.items : null;
-  const pins = pinsQ.data?.status === "ok" ? pinsQ.data.items : null;
+  // React Query keeps old data after a failed refetch; only a query in "success" state is trusted.
+  const salesData = sales.status === "success" ? sales.data : undefined;
+  const terrData = terr.status === "success" ? terr.data : undefined;
+  const pinsData = pinsQ.status === "success" ? pinsQ.data : undefined;
+  const centData = cent.status === "success" ? cent.data : undefined;
+  const inputs = [
+    { key: "sales", what: "the sales report", q: sales },
+    { key: "terr", what: "the territory outlines", q: terr },
+    { key: "pins", what: "the reference pins", q: pinsQ },
+    { key: "cent", what: "the city centers", q: cent },
+  ];
+  const failedInputs = inputs.filter((i) => i.q.status === "error");
+  const waiting = inputs.some((i) => i.q.status === "pending");
+  const ready = failedInputs.length === 0 && !waiting && !!salesData;
+
+  const terrItems = terrData?.status === "ok" ? terrData.items : [];
+  // An empty territories table is the same as "not loaded yet".
+  const territories = terrItems.length ? terrItems : null;
+  const pins = pinsData?.status === "ok" ? pinsData.items : null;
+  const years = yearLabels(salesData?.run?.periodYear);
   const colored = useMemo(
     () =>
       (territories ?? []).map((t, i) => ({
@@ -128,19 +147,16 @@ export function TerritoryMapView({ fixtureMode = false }: { fixtureMode?: boolea
             : (m.get(id) ?? "Unknown");
   }, [colored]);
 
-  const accounts = useMemo(
-    () => (sales.data ? aggregateAccounts(sales.data.rows) : []),
-    [sales.data],
-  );
+  const accounts = useMemo(() => (salesData ? aggregateAccounts(salesData.rows) : []), [salesData]);
   const located: LocatedAccount[] = useMemo(
     () =>
       locateAll(accounts, {
         pinsByName: indexPins(pins ?? []),
-        centroids: cent.data ?? null,
-        boxes: cent.data ? stateBoxes(cent.data) : null,
+        centroids: centData ?? null,
+        boxes: centData ? stateBoxes(centData) : null,
         territories,
       }),
-    [accounts, pins, cent.data, territories],
+    [accounts, pins, centData, territories],
   );
 
   const filtered = useMemo(() => applyFilters(located, filters, basis), [located, filters, basis]);
@@ -216,19 +232,15 @@ export function TerritoryMapView({ fixtureMode = false }: { fixtureMode?: boolea
     });
   }, [filtered, sort, basis, terrName]);
 
-  const failed = sales.isError || terr.isError || pinsQ.isError;
-  const retry = () => {
-    if (sales.isError) void sales.refetch();
-    if (terr.isError) void terr.refetch();
-    if (pinsQ.isError) void pinsQ.refetch();
-  };
-  const loading = sales.isLoading;
+  const loading = !ready && failedInputs.length === 0;
   const basisLabel =
-    basis === "annualized" ? "2026 annualized vs 2025" : "2026 YTD vs 2025 full year";
-  const curLabel = basis === "annualized" ? "2026 annualized" : "2026 YTD";
-  const terrMissing = terr.data?.status === "missing";
-  const pinsMissing = pinsQ.data?.status === "missing";
-  const fitToken = `${basis}|${filters.territories.join()}|${filters.reps.join()}|${filters.bgs.join()}|${filters.showInactive}|${mapped.length > 0}|${!!cent.data}|${!!pins}`;
+    basis === "annualized"
+      ? `${years.cur} annualized vs ${years.prev}`
+      : `${years.cur} YTD vs ${years.prev} full year`;
+  const curLabel = basis === "annualized" ? `${years.cur} annualized` : `${years.cur} YTD`;
+  const terrMissing = terrData?.status === "missing" || (terrData?.status === "ok" && !territories);
+  const pinsMissing = pinsData?.status === "missing";
+  const fitToken = `${basis}|${filters.territories.join()}|${filters.reps.join()}|${filters.bgs.join()}|${filters.showInactive}|${mapped.length > 0}|${territories?.length ?? 0}|${!!pins}`;
 
   const setSortKey = (key: SortKey) =>
     setSort((s) =>
@@ -265,8 +277,8 @@ export function TerritoryMapView({ fixtureMode = false }: { fixtureMode?: boolea
             <MapPin className="w-6 h-6 text-primary shrink-0" aria-hidden /> Territory Map
           </h1>
           <p className="text-sm text-muted-foreground">
-            {sales.data?.run
-              ? runPeriodLabel(sales.data.run.periodYear, sales.data.run.periodMonth)
+            {salesData?.run
+              ? runPeriodLabel(salesData.run.periodYear, salesData.run.periodMonth)
               : "Nelson sales report"}{" "}
             · Showing {basisLabel}
           </p>
@@ -276,17 +288,32 @@ export function TerritoryMapView({ fixtureMode = false }: { fixtureMode?: boolea
         )}
       </div>
 
-      {failed && (
-        <Alert variant="destructive" className="flex flex-wrap items-center justify-between gap-3">
-          <span>We couldn't load the territory data. Please try again.</span>
-          <Button size="sm" variant="outline" onClick={retry}>
+      {failedInputs.map((i) => (
+        <Alert
+          key={i.key}
+          variant="destructive"
+          className="flex flex-wrap items-center justify-between gap-3"
+        >
+          <span>We couldn't load {i.what}. Please try again.</span>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={i.q.isFetching}
+            onClick={() => void i.q.refetch()}
+          >
             <RefreshCw className="w-4 h-4 mr-2" aria-hidden />
             Retry
           </Button>
         </Alert>
+      ))}
+
+      {ready && years.fixedColumns && (
+        <p className="text-xs text-muted-foreground" role="note">
+          {FIXED_COLUMNS_NOTE}
+        </p>
       )}
 
-      {terrMissing && (
+      {ready && terrMissing && (
         <Alert>
           <AlertTriangle className="w-4 h-4" aria-hidden />
           <div>
@@ -305,11 +332,11 @@ export function TerritoryMapView({ fixtureMode = false }: { fixtureMode?: boolea
           <Skeleton className="h-24 w-full" />
           <Skeleton className="h-[420px] w-full" />
         </div>
-      ) : sales.data && !sales.data.run ? (
+      ) : !ready ? null : salesData && !salesData.run ? (
         <Card className="p-6 text-sm text-muted-foreground">
           No completed sales report run is available yet.
         </Card>
-      ) : sales.data ? (
+      ) : salesData ? (
         <Tabs defaultValue="map">
           <TabsList>
             <TabsTrigger value="map">Map and accounts</TabsTrigger>
@@ -328,8 +355,12 @@ export function TerritoryMapView({ fixtureMode = false }: { fixtureMode?: boolea
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="annualized">2026 annualized vs 2025</SelectItem>
-                      <SelectItem value="ytd">2026 YTD vs 2025 full year</SelectItem>
+                      <SelectItem value="annualized">
+                        {years.cur} annualized vs {years.prev}
+                      </SelectItem>
+                      <SelectItem value="ytd">
+                        {years.cur} YTD vs {years.prev} full year
+                      </SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -340,7 +371,7 @@ export function TerritoryMapView({ fixtureMode = false }: { fixtureMode?: boolea
                   onChange={(territories) => setFilters((f) => ({ ...f, territories }))}
                 />
                 <MultiSelectFilter
-                  label="Rep"
+                  label="Rep (accounts assigned to rep; totals are whole-account)"
                   options={repOptions}
                   value={filters.reps}
                   onChange={(reps) => setFilters((f) => ({ ...f, reps }))}
@@ -370,7 +401,7 @@ export function TerritoryMapView({ fixtureMode = false }: { fixtureMode?: boolea
                 value={totals.accounts.toLocaleString()}
                 sub={`${totals.up.toLocaleString()} up · ${totals.down.toLocaleString()} down`}
               />
-              <Stat label="2025 sales" value={money(totals.prev)} />
+              <Stat label={`${years.prev} sales`} value={money(totals.prev)} />
               <Stat label={`${curLabel} sales`} value={money(totals.cur)} />
               <Stat label="Change" value={money(totals.change)} sub={pct(totals.pct)} />
               <Stat label="Location: reference pin" value={locCounts.pin.toLocaleString()} />
@@ -407,6 +438,7 @@ export function TerritoryMapView({ fixtureMode = false }: { fixtureMode?: boolea
                       basis={basis}
                       territoryName={terrName}
                       fitToken={fitToken}
+                      years={years}
                     />
                   </Suspense>
                 ) : (
@@ -419,14 +451,15 @@ export function TerritoryMapView({ fixtureMode = false }: { fixtureMode?: boolea
                   <ul className="space-y-1">
                     {STATUS_ORDER.filter((s) => s !== "none" || filters.showInactive).map((s) => (
                       <li key={s} className="flex gap-2 items-center">
-                        <span
-                          className="w-5 text-center text-base leading-none"
-                          style={{ color: STATUS_META[s].color }}
-                          aria-hidden
-                        >
-                          {STATUS_META[s].glyph}
-                        </span>
-                        <span>{STATUS_META[s].label}</span>
+                        <svg
+                          width="18"
+                          height="18"
+                          viewBox="0 0 18 18"
+                          aria-hidden="true"
+                          className="shrink-0"
+                          dangerouslySetInnerHTML={{ __html: statusSvgInner(s) }}
+                        />
+                        <span>{statusLabel(s, years)}</span>
                       </li>
                     ))}
                   </ul>
@@ -434,9 +467,7 @@ export function TerritoryMapView({ fixtureMode = false }: { fixtureMode?: boolea
                 <div>
                   <h2 className="font-semibold mb-1">Territories</h2>
                   {colored.length === 0 ? (
-                    <p className="text-muted-foreground">
-                      {terrMissing ? "Territory outlines not loaded yet." : "None."}
-                    </p>
+                    <p className="text-muted-foreground">Territory outlines not loaded yet.</p>
                   ) : (
                     <ul className="space-y-1">
                       {colored.map((t) => (
@@ -465,7 +496,7 @@ export function TerritoryMapView({ fixtureMode = false }: { fixtureMode?: boolea
                     <TableRow>
                       <TableHead>Territory</TableHead>
                       <TableHead className="text-right">Accounts</TableHead>
-                      <TableHead className="text-right">2025</TableHead>
+                      <TableHead className="text-right">{years.prev}</TableHead>
                       <TableHead className="text-right">{curLabel}</TableHead>
                       <TableHead className="text-right">Change</TableHead>
                     </TableRow>
@@ -537,7 +568,7 @@ export function TerritoryMapView({ fixtureMode = false }: { fixtureMode?: boolea
                           <SortHead k="territory" label="Territory" />
                           <SortHead k="rep" label="Rep" />
                           <TableHead>Location</TableHead>
-                          <SortHead k="prev" label="2025" right />
+                          <SortHead k="prev" label={years.prev} right />
                           <SortHead k="cur" label={curLabel} right />
                           <SortHead k="change" label="Change" right />
                           <SortHead k="pct" label="%" right />
@@ -579,7 +610,7 @@ export function TerritoryMapView({ fixtureMode = false }: { fixtureMode?: boolea
                               </TableCell>
                               <TableCell className={`whitespace-nowrap ${STATUS_META[s].text}`}>
                                 <span aria-hidden>{STATUS_META[s].glyph} </span>
-                                {STATUS_META[s].label}
+                                {statusLabel(s, years)}
                               </TableCell>
                             </TableRow>
                           );
@@ -598,7 +629,7 @@ export function TerritoryMapView({ fixtureMode = false }: { fixtureMode?: boolea
           </TabsContent>
 
           <TabsContent value="recon">
-            <ReconciliationPanel rec={rec} pinsLoaded={!!pins && !pinsMissing} />
+            <ReconciliationPanel rec={rec} pinsLoaded={!!pins && !pinsMissing} years={years} />
           </TabsContent>
         </Tabs>
       ) : null}

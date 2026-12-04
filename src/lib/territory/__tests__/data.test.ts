@@ -1,24 +1,67 @@
 import { describe, expect, it } from "vitest";
+import { fetchAllRows } from "../../supabase-fetch-all";
 import { isMissingTableError } from "../data";
 import { monthName, money, pct, runPeriodLabel } from "../format";
 
 describe("isMissingTableError", () => {
-  it("recognises a not-yet-created table", () => {
+  const T = "sales_territories";
+  it("recognises the missing-relation codes naming this exact table", () => {
     expect(
       isMissingTableError(
-        new Error(
-          "sales_territories: page starting at 0 failed: Could not find the table 'public.sales_territories' in the schema cache",
-        ),
+        {
+          code: "PGRST205",
+          message: `${T}: page starting at 0 failed: Could not find the table 'public.${T}' in the schema cache`,
+        },
+        T,
       ),
     ).toBe(true);
-    expect(isMissingTableError({ message: 'relation "public.x" does not exist' })).toBe(true);
-    expect(isMissingTableError(new Error("x failed: PGRST205"))).toBe(true);
-  });
-  it("does not hide real failures", () => {
     expect(
-      isMissingTableError(new Error("sales_territories: page starting at 0 failed: JWT expired")),
+      isMissingTableError({ code: "42P01", message: `relation "public.${T}" does not exist` }, T),
+    ).toBe(true);
+  });
+  it("does not hide other failures", () => {
+    // wrong / no code, even with a matching message
+    expect(isMissingTableError({ message: `relation "public.${T}" does not exist` }, T)).toBe(
+      false,
+    );
+    expect(
+      isMissingTableError({ code: "42501", message: `permission denied for table ${T}` }, T),
     ).toBe(false);
-    expect(isMissingTableError(new Error("network down"))).toBe(false);
+    expect(isMissingTableError(new Error("404 Not Found"), T)).toBe(false);
+    expect(isMissingTableError(new Error("schema cache"), T)).toBe(false);
+    // right code, other table (incl. one that merely shares a prefix)
+    expect(
+      isMissingTableError(
+        {
+          code: "PGRST205",
+          message: "Could not find the table 'public.other' in the schema cache",
+        },
+        T,
+      ),
+    ).toBe(false);
+    expect(
+      isMissingTableError(
+        { code: "42P01", message: 'relation "public.sales_territories_old" does not exist' },
+        T,
+      ),
+    ).toBe(false);
+    expect(isMissingTableError(null, T)).toBe(false);
+  });
+  it("survives fetchAllRows, which keeps the structured code", async () => {
+    const q = {
+      order: () => q,
+      range: async () => ({
+        data: null,
+        count: null,
+        error: {
+          code: "PGRST205",
+          message: `Could not find the table 'public.${T}' in the schema cache`,
+        },
+      }),
+    };
+    const err = await fetchAllRows(() => q as never, { label: T }).catch((e) => e);
+    expect(err.code).toBe("PGRST205");
+    expect(isMissingTableError(err, T)).toBe(true);
   });
 });
 
