@@ -14,10 +14,12 @@ import { Route as McpRouteImport } from './routes/mcp'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as AppIndexRouteImport } from './routes/_app.index'
+import { Route as DevTerritoryMapRouteImport } from './routes/dev.territory-map'
 import { Route as AppWebsiteExportRouteImport } from './routes/_app.website-export'
 import { Route as AppWebhooksRouteImport } from './routes/_app.webhooks'
 import { Route as AppUsageRouteImport } from './routes/_app.usage'
 import { Route as AppTruckCapacityRouteImport } from './routes/_app.truck-capacity'
+import { Route as AppTerritoryMapRouteImport } from './routes/_app.territory-map'
 import { Route as AppSqlSchedulesRouteImport } from './routes/_app.sql-schedules'
 import { Route as AppSpiffRouteImport } from './routes/_app.spiff'
 import { Route as AppSettingsRouteImport } from './routes/_app.settings'
@@ -80,6 +82,11 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppRoute,
 } as any)
+const DevTerritoryMapRoute = DevTerritoryMapRouteImport.update({
+  id: '/dev/territory-map',
+  path: '/dev/territory-map',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppWebsiteExportRoute = AppWebsiteExportRouteImport.update({
   id: '/website-export',
   path: '/website-export',
@@ -98,6 +105,11 @@ const AppUsageRoute = AppUsageRouteImport.update({
 const AppTruckCapacityRoute = AppTruckCapacityRouteImport.update({
   id: '/truck-capacity',
   path: '/truck-capacity',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppTerritoryMapRoute = AppTerritoryMapRouteImport.update({
+  id: '/territory-map',
+  path: '/territory-map',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSqlSchedulesRoute = AppSqlSchedulesRouteImport.update({
@@ -322,10 +334,12 @@ export interface FileRoutesByFullPath {
   '/settings': typeof AppSettingsRoute
   '/spiff': typeof AppSpiffRoute
   '/sql-schedules': typeof AppSqlSchedulesRoute
+  '/territory-map': typeof AppTerritoryMapRoute
   '/truck-capacity': typeof AppTruckCapacityRoute
   '/usage': typeof AppUsageRoute
   '/webhooks': typeof AppWebhooksRoute
   '/website-export': typeof AppWebsiteExportRoute
+  '/dev/territory-map': typeof DevTerritoryMapRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
   '/reports/e2g': typeof AppReportsE2gRoute
@@ -368,10 +382,12 @@ export interface FileRoutesByTo {
   '/settings': typeof AppSettingsRoute
   '/spiff': typeof AppSpiffRoute
   '/sql-schedules': typeof AppSqlSchedulesRoute
+  '/territory-map': typeof AppTerritoryMapRoute
   '/truck-capacity': typeof AppTruckCapacityRoute
   '/usage': typeof AppUsageRoute
   '/webhooks': typeof AppWebhooksRoute
   '/website-export': typeof AppWebsiteExportRoute
+  '/dev/territory-map': typeof DevTerritoryMapRoute
   '/': typeof AppIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
@@ -417,10 +433,12 @@ export interface FileRoutesById {
   '/_app/settings': typeof AppSettingsRoute
   '/_app/spiff': typeof AppSpiffRoute
   '/_app/sql-schedules': typeof AppSqlSchedulesRoute
+  '/_app/territory-map': typeof AppTerritoryMapRoute
   '/_app/truck-capacity': typeof AppTruckCapacityRoute
   '/_app/usage': typeof AppUsageRoute
   '/_app/webhooks': typeof AppWebhooksRoute
   '/_app/website-export': typeof AppWebsiteExportRoute
+  '/dev/territory-map': typeof DevTerritoryMapRoute
   '/_app/': typeof AppIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
@@ -467,10 +485,12 @@ export interface FileRouteTypes {
     | '/settings'
     | '/spiff'
     | '/sql-schedules'
+    | '/territory-map'
     | '/truck-capacity'
     | '/usage'
     | '/webhooks'
     | '/website-export'
+    | '/dev/territory-map'
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
     | '/reports/e2g'
@@ -513,10 +533,12 @@ export interface FileRouteTypes {
     | '/settings'
     | '/spiff'
     | '/sql-schedules'
+    | '/territory-map'
     | '/truck-capacity'
     | '/usage'
     | '/webhooks'
     | '/website-export'
+    | '/dev/territory-map'
     | '/'
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
@@ -561,10 +583,12 @@ export interface FileRouteTypes {
     | '/_app/settings'
     | '/_app/spiff'
     | '/_app/sql-schedules'
+    | '/_app/territory-map'
     | '/_app/truck-capacity'
     | '/_app/usage'
     | '/_app/webhooks'
     | '/_app/website-export'
+    | '/dev/territory-map'
     | '/_app/'
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
@@ -585,6 +609,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   Char91DotmcpChar93ListToolsRoute: typeof Char91DotmcpChar93ListToolsRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  DevTerritoryMapRoute: typeof DevTerritoryMapRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   Char91DotmcpChar93InvokeToolToolRoute: typeof Char91DotmcpChar93InvokeToolToolRoute
   ApiPublicDriverTimeTickRoute: typeof ApiPublicDriverTimeTickRoute
@@ -632,6 +657,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/dev/territory-map': {
+      id: '/dev/territory-map'
+      path: '/dev/territory-map'
+      fullPath: '/dev/territory-map'
+      preLoaderRoute: typeof DevTerritoryMapRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/website-export': {
       id: '/_app/website-export'
       path: '/website-export'
@@ -658,6 +690,13 @@ declare module '@tanstack/react-router' {
       path: '/truck-capacity'
       fullPath: '/truck-capacity'
       preLoaderRoute: typeof AppTruckCapacityRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/territory-map': {
+      id: '/_app/territory-map'
+      path: '/territory-map'
+      fullPath: '/territory-map'
+      preLoaderRoute: typeof AppTerritoryMapRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/sql-schedules': {
@@ -948,6 +987,7 @@ interface AppRouteChildren {
   AppSettingsRoute: typeof AppSettingsRoute
   AppSpiffRoute: typeof AppSpiffRoute
   AppSqlSchedulesRoute: typeof AppSqlSchedulesRoute
+  AppTerritoryMapRoute: typeof AppTerritoryMapRoute
   AppTruckCapacityRoute: typeof AppTruckCapacityRoute
   AppUsageRoute: typeof AppUsageRoute
   AppWebhooksRoute: typeof AppWebhooksRoute
@@ -983,6 +1023,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSettingsRoute: AppSettingsRoute,
   AppSpiffRoute: AppSpiffRoute,
   AppSqlSchedulesRoute: AppSqlSchedulesRoute,
+  AppTerritoryMapRoute: AppTerritoryMapRoute,
   AppTruckCapacityRoute: AppTruckCapacityRoute,
   AppUsageRoute: AppUsageRoute,
   AppWebhooksRoute: AppWebhooksRoute,
@@ -1002,6 +1043,7 @@ const rootRouteChildren: RootRouteChildren = {
   Char91DotmcpChar93ListToolsRoute: Char91DotmcpChar93ListToolsRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
+  DevTerritoryMapRoute: DevTerritoryMapRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   Char91DotmcpChar93InvokeToolToolRoute: Char91DotmcpChar93InvokeToolToolRoute,
   ApiPublicDriverTimeTickRoute: ApiPublicDriverTimeTickRoute,

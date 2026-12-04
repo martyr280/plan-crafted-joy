@@ -3651,6 +3651,84 @@ export type Database = {
           },
         ]
       }
+      sales_territories: {
+        Row: {
+          geometry: Json
+          id: string
+          imported_at: string
+          name: string
+          raw_name: string
+          rep_label: string
+          source: string
+          source_ref: string | null
+        }
+        Insert: {
+          geometry: Json
+          id?: string
+          imported_at?: string
+          name: string
+          raw_name: string
+          rep_label: string
+          source: string
+          source_ref?: string | null
+        }
+        Update: {
+          geometry?: Json
+          id?: string
+          imported_at?: string
+          name?: string
+          raw_name?: string
+          rep_label?: string
+          source?: string
+          source_ref?: string | null
+        }
+        Relationships: []
+      }
+      sales_territory_reference_pins: {
+        Row: {
+          account_name: string
+          change: number | null
+          folder: string
+          id: string
+          imported_at: string
+          lat: number
+          lon: number
+          sales_2025: number | null
+          sales_2026: number | null
+          source: string
+          source_ref: string
+          territory_raw: string | null
+        }
+        Insert: {
+          account_name: string
+          change?: number | null
+          folder: string
+          id?: string
+          imported_at?: string
+          lat: number
+          lon: number
+          sales_2025?: number | null
+          sales_2026?: number | null
+          source: string
+          source_ref: string
+          territory_raw?: string | null
+        }
+        Update: {
+          account_name?: string
+          change?: number | null
+          folder?: string
+          id?: string
+          imported_at?: string
+          lat?: number
+          lon?: number
+          sales_2025?: number | null
+          sales_2026?: number | null
+          source?: string
+          source_ref?: string
+          territory_raw?: string | null
+        }
+        Relationships: []
+      }
       samsara_address_map: {
         Row: {
           created_at: string

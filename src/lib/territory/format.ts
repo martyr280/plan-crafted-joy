@@ -1,0 +1,17 @@
+// Display helpers (money style matches the Sales Reports page).
+export const money = (v: number | null | undefined) =>
+  v === null || v === undefined
+    ? "—"
+    : v < 0
+      ? `($${Math.abs(Math.round(v)).toLocaleString()})`
+      : `$${Math.round(v).toLocaleString()}`;
+
+export const pct = (v: number | null | undefined) =>
+  v === null || v === undefined ? "—" : `${(v * 100).toFixed(1)}%`;
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+export const monthName = (m: number) => MONTHS[m - 1] ?? String(m);
+
+/** "Nelson sales report, run for Nov 2026, YTD through Nov" */
+export const runPeriodLabel = (year: number, month: number) =>
+  `Nelson sales report, run for ${monthName(month)} ${year}, YTD through ${monthName(month)}`;
