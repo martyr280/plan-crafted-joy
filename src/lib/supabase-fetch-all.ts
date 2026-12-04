@@ -7,7 +7,11 @@
 //     a page-count overflow (maxPages), or fetched length !== count.
 // It never returns a partial set. SPIFF re-exports this via spiff/fetch-all.server.
 
-export type PageResult<T> = { data: T[] | null; error: { message?: string } | null; count: number | null };
+export type PageResult<T> = {
+  data: T[] | null;
+  error: { message?: string; code?: string } | null;
+  count: number | null;
+};
 
 export interface PagedQuery<T> {
   order(column: string, opts?: { ascending?: boolean }): PagedQuery<T>;
@@ -30,7 +34,10 @@ export type FetchAllOptions = {
 
 export const FETCH_ALL_MAX_PAGES = 200;
 
-export async function fetchAllRows<T>(buildQuery: () => PagedQuery<T>, opts?: FetchAllOptions): Promise<T[]> {
+export async function fetchAllRows<T>(
+  buildQuery: () => PagedQuery<T>,
+  opts?: FetchAllOptions,
+): Promise<T[]> {
   const pageSize = opts?.pageSize ?? 1000;
   const label = opts?.label ?? "fetchAllRows";
   const orderBy = opts?.orderBy ?? [{ column: "id" }];
@@ -39,7 +46,9 @@ export async function fetchAllRows<T>(buildQuery: () => PagedQuery<T>, opts?: Fe
   const maxPages = opts?.maxPages ?? FETCH_ALL_MAX_PAGES;
   const tail = orderBy[orderBy.length - 1];
   if (!tail || !unique.includes(tail.column)) {
-    throw new Error(`${label}: orderBy must end with a unique column (${unique.join("/")}) — got ${tail?.column ?? "nothing"}`);
+    throw new Error(
+      `${label}: orderBy must end with a unique column (${unique.join("/")}) — got ${tail?.column ?? "nothing"}`,
+    );
   }
 
   const fetchPage = async (page: number): Promise<{ rows: T[]; count: number }> => {
@@ -47,15 +56,31 @@ export async function fetchAllRows<T>(buildQuery: () => PagedQuery<T>, opts?: Fe
     let q = buildQuery();
     for (const o of orderBy) q = q.order(o.column, { ascending: o.ascending ?? true });
     const { data, error, count } = await q.range(from, from + pageSize - 1);
-    if (error) throw new Error(`${label}: page starting at ${from} failed: ${error.message ?? String(error)}`);
-    if (typeof count !== "number") throw new Error(`${label}: no exact row count returned — aborting to avoid a truncated result`);
+    if (error) {
+      // Keep the structured PostgREST/Postgres code so callers can tell a missing table from other failures.
+      throw Object.assign(
+        new Error(`${label}: page starting at ${from} failed: ${error.message ?? String(error)}`),
+        {
+          code: error.code,
+          // The original database/PostgREST message, without the label prefix.
+          pgMessage: error.message,
+        },
+      );
+    }
+    if (typeof count !== "number")
+      throw new Error(
+        `${label}: no exact row count returned — aborting to avoid a truncated result`,
+      );
     return { rows: data ?? [], count };
   };
 
   const first = await fetchPage(0);
   const total = first.count;
   const pages = Math.max(1, Math.ceil(total / pageSize));
-  if (pages > maxPages) throw new Error(`${label}: ${total} rows exceed ${maxPages} pages of ${pageSize}; refusing to return a partial set`);
+  if (pages > maxPages)
+    throw new Error(
+      `${label}: ${total} rows exceed ${maxPages} pages of ${pageSize}; refusing to return a partial set`,
+    );
 
   const results: T[][] = new Array(pages);
   results[0] = first.rows;
@@ -64,7 +89,8 @@ export async function fetchAllRows<T>(buildQuery: () => PagedQuery<T>, opts?: Fe
     while (next < pages) {
       const page = next++;
       const r = await fetchPage(page);
-      if (r.count !== total) throw new Error(`${label}: row count changed during paging (${total} → ${r.count})`);
+      if (r.count !== total)
+        throw new Error(`${label}: row count changed during paging (${total} → ${r.count})`);
       results[page] = r.rows;
     }
   };
@@ -73,7 +99,9 @@ export async function fetchAllRows<T>(buildQuery: () => PagedQuery<T>, opts?: Fe
   const out: T[] = [];
   for (const r of results) out.push(...(r ?? []));
   if (out.length !== total) {
-    throw new Error(`${label}: fetched ${out.length} of ${total} rows — aborting to avoid a truncated result`);
+    throw new Error(
+      `${label}: fetched ${out.length} of ${total} rows — aborting to avoid a truncated result`,
+    );
   }
   return out;
 }
@@ -94,7 +122,9 @@ export async function fetchFirstRows<T>(
   const unique = opts?.uniqueColumns ?? ["id"];
   const tail = orderBy[orderBy.length - 1];
   if (!tail || !unique.includes(tail.column)) {
-    throw new Error(`${label}: orderBy must end with a unique column (${unique.join("/")}) — got ${tail?.column ?? "nothing"}`);
+    throw new Error(
+      `${label}: orderBy must end with a unique column (${unique.join("/")}) — got ${tail?.column ?? "nothing"}`,
+    );
   }
   const out: T[] = [];
   while (out.length < limit) {
@@ -103,7 +133,10 @@ export async function fetchFirstRows<T>(
     let q = buildQuery();
     for (const o of orderBy) q = q.order(o.column, { ascending: o.ascending ?? true });
     const { data, error } = await q.range(from, from + want - 1);
-    if (error) throw new Error(`${label}: page starting at ${from} failed: ${error.message ?? String(error)}`);
+    if (error)
+      throw new Error(
+        `${label}: page starting at ${from} failed: ${error.message ?? String(error)}`,
+      );
     const rows = data ?? [];
     out.push(...rows);
     if (rows.length < want) break;
