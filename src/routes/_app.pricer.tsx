@@ -175,17 +175,20 @@ function FamiliesTab() {
   const [appliedSearch, setAppliedSearch] = useState("");
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [busy, setBusy] = useState(false);
   const [syncing, setSyncing] = useState(false);
 
   async function load() {
     setLoading(true);
+    setLoadError(false);
     try {
       const r = await fnList({ data: { search: search || undefined } });
       setRows(r.families as any);
       setAppliedSearch(search);
       setPage(1);
     } catch (e: any) {
+      setLoadError(true);
       toast.error(e.message ?? "Couldn't load families");
     } finally { setLoading(false); }
   }
@@ -255,7 +258,7 @@ function FamiliesTab() {
         </TableHeader>
         <TableBody>
           {loading && <TableRow><TableCell colSpan={9} className="text-center py-6 text-muted-foreground">Loading…</TableCell></TableRow>}
-          {!loading && rows.length === 0 && <TableRow><TableCell colSpan={9} className="text-center py-6 text-muted-foreground">{appliedSearch.trim() ? "No families match." : "No families. Click Recompute."}</TableCell></TableRow>}
+          {!loading && rows.length === 0 && <TableRow><TableCell colSpan={9} className="text-center py-6 text-muted-foreground">{loadError ? "Couldn't load families. Click Reload to try again." : appliedSearch.trim() ? "No families match." : "No families. Click Recompute."}</TableCell></TableRow>}
           {pageSlice(rows, page).map((f) => (
             <TableRow key={f.item_short}>
               <TableCell className="font-mono text-xs">{f.item_short}<div className="text-[10px] text-muted-foreground">{f.count} finish{f.count === 1 ? "" : "es"}</div></TableCell>
@@ -264,6 +267,7 @@ function FamiliesTab() {
               {(["list_price", "price_l1", "price_l2", "price_l3", "price_l4", "price_l5"] as const).map((col) => (
                 <TableCell key={col} className="text-right">
                   <Input
+                    key={`${col}-${f.rep?.[col] ?? ""}`}
                     className="h-7 text-right text-xs w-20 ml-auto"
                     defaultValue={f.rep?.[col] ?? ""}
                     onBlur={(e) => {
@@ -292,17 +296,19 @@ function ImagesTab() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState(false);
 
   // resetPage: filter change / Reload go back to page 1; the re-fetch after
   // Probe / Upload keeps the search text and the current page (clamped on render).
   async function load(resetPage = false) {
     setLoading(true);
+    setLoadError(false);
     try {
       const r = await fnList({ data: { filter } });
       setRows(r.families);
       if (resetPage) setPage(1);
     }
-    catch (e: any) { toast.error(e.message ?? "Couldn't load images"); }
+    catch (e: any) { setLoadError(true); setRows([]); toast.error(e.message ?? "Couldn't load images"); }
     finally { setLoading(false); }
   }
   useEffect(() => { load(true); /* eslint-disable-next-line */ }, [filter]);
@@ -344,7 +350,8 @@ function ImagesTab() {
         <Button variant="outline" size="sm" onClick={() => load(true)}><RefreshCw className="w-4 h-4" /> Reload</Button>
       </div>
       {loading && <div className="p-6 text-center text-muted-foreground">Loading…</div>}
-      {!loading && search.trim() !== "" && filtered.length === 0 && <div className="p-6 text-center text-muted-foreground">No families match.</div>}
+      {!loading && loadError && <div className="p-6 text-center text-muted-foreground">Couldn't load images. Click Reload to try again.</div>}
+      {!loading && !loadError && search.trim() !== "" && filtered.length === 0 && <div className="p-6 text-center text-muted-foreground">No families match.</div>}
       <PagerControls page={page} total={filtered.length} onPage={setPage} />
       <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3 p-3">
         {pageSlice(filtered, page).map((r) => {
