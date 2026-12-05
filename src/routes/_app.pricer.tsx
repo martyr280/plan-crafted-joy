@@ -19,6 +19,7 @@ import {
   generatePricerPdf, listPricerPublications, listPricerFilters,
 } from "@/lib/pricer.functions";
 import { syncPricerFromP21 } from "@/lib/p21.functions";
+import { clampPage, filterBySearch, pageCount, pageRange, pageSlice } from "@/lib/pricer-paging";
 import { Loader2, RefreshCw, FileDown, Image as ImageIcon, Search, Upload, Database } from "lucide-react";
 
 export const Route = createFileRoute("/_app/pricer")({ component: PricerPage });
@@ -145,6 +146,24 @@ function BuilderTab() {
   );
 }
 
+// -------------------- Paging --------------------
+function PagerControls({ page, total, onPage }: { page: number; total: number; onPage: (p: number) => void }) {
+  const pages = pageCount(total);
+  if (pages <= 1) return null;
+  const cur = clampPage(page, total);
+  const { from, to } = pageRange(cur, total);
+  return (
+    <div className="flex items-center justify-between gap-2 p-3 text-xs text-muted-foreground">
+      <span>Showing {from.toLocaleString()}-{to.toLocaleString()} of {total.toLocaleString()} families</span>
+      <div className="flex items-center gap-2">
+        <span>Page {cur.toLocaleString()} of {pages.toLocaleString()}</span>
+        <Button variant="outline" size="sm" aria-label="Previous page" disabled={cur <= 1} onClick={() => onPage(cur - 1)}>Previous</Button>
+        <Button variant="outline" size="sm" aria-label="Next page" disabled={cur >= pages} onClick={() => onPage(cur + 1)}>Next</Button>
+      </div>
+    </div>
+  );
+}
+
 // -------------------- Families --------------------
 function FamiliesTab() {
   const fnList = useServerFn(listSkuFamilies);
@@ -153,6 +172,8 @@ function FamiliesTab() {
   const fnSync = useServerFn(syncPricerFromP21);
   const [rows, setRows] = useState<FamilyRow[]>([]);
   const [search, setSearch] = useState("");
+  const [appliedSearch, setAppliedSearch] = useState("");
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -162,6 +183,10 @@ function FamiliesTab() {
     try {
       const r = await fnList({ data: { search: search || undefined } });
       setRows(r.families as any);
+      setAppliedSearch(search);
+      setPage(1);
+    } catch (e: any) {
+      toast.error(e.message ?? "Couldn't load families");
     } finally { setLoading(false); }
   }
   useEffect(() => { load(); /* eslint-disable-next-line */ }, []);
@@ -192,7 +217,7 @@ function FamiliesTab() {
           <Input className="pl-8" placeholder="Search families…" value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={(e) => e.key === "Enter" && load()} />
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={load} disabled={loading}><RefreshCw className="w-4 h-4" /> Reload</Button>
+          <Button variant="outline" size="sm" onClick={() => load()} disabled={loading}><RefreshCw className="w-4 h-4" /> Reload</Button>
           <Button size="sm" onClick={onRecompute} disabled={busy}>{busy && <Loader2 className="w-4 h-4 animate-spin" />} Recompute families</Button>
           <Button
             size="sm"
@@ -213,6 +238,7 @@ function FamiliesTab() {
           </Button>
         </div>
       </div>
+      <PagerControls page={page} total={rows.length} onPage={setPage} />
       <Table>
         <TableHeader>
           <TableRow>
@@ -229,8 +255,8 @@ function FamiliesTab() {
         </TableHeader>
         <TableBody>
           {loading && <TableRow><TableCell colSpan={9} className="text-center py-6 text-muted-foreground">Loading…</TableCell></TableRow>}
-          {!loading && rows.length === 0 && <TableRow><TableCell colSpan={9} className="text-center py-6 text-muted-foreground">No families. Click Recompute.</TableCell></TableRow>}
-          {rows.map((f) => (
+          {!loading && rows.length === 0 && <TableRow><TableCell colSpan={9} className="text-center py-6 text-muted-foreground">{appliedSearch.trim() ? "No families match." : "No families. Click Recompute."}</TableCell></TableRow>}
+          {pageSlice(rows, page).map((f) => (
             <TableRow key={f.item_short}>
               <TableCell className="font-mono text-xs">{f.item_short}<div className="text-[10px] text-muted-foreground">{f.count} finish{f.count === 1 ? "" : "es"}</div></TableCell>
               <TableCell className="max-w-xs truncate">{f.rep?.description ?? "—"}</TableCell>
@@ -252,6 +278,7 @@ function FamiliesTab() {
           ))}
         </TableBody>
       </Table>
+      <PagerControls page={page} total={rows.length} onPage={setPage} />
     </Card>
   );
 }
@@ -262,15 +289,26 @@ function ImagesTab() {
   const fnProbe = useServerFn(probeFamilyImage);
   const [filter, setFilter] = useState<"all" | "missing">("all");
   const [rows, setRows] = useState<any[]>([]);
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
 
-  async function load() {
+  // resetPage: filter change / Reload go back to page 1; the re-fetch after
+  // Probe / Upload keeps the search text and the current page (clamped on render).
+  async function load(resetPage = false) {
     setLoading(true);
-    try { const r = await fnList({ data: { filter } }); setRows(r.families); }
+    try {
+      const r = await fnList({ data: { filter } });
+      setRows(r.families);
+      if (resetPage) setPage(1);
+    }
     catch (e: any) { toast.error(e.message ?? "Couldn't load images"); }
     finally { setLoading(false); }
   }
-  useEffect(() => { load(); /* eslint-disable-next-line */ }, [filter]);
+  useEffect(() => { load(true); /* eslint-disable-next-line */ }, [filter]);
+
+  // Search runs over the full loaded list BEFORE paging, so it covers all pages.
+  const filtered = useMemo(() => filterBySearch(rows, search, (r) => [r.item_short]), [rows, search]);
 
   async function onProbe(item_short: string) {
     try {
@@ -299,11 +337,17 @@ function ImagesTab() {
             <SelectItem value="missing">Missing image only</SelectItem>
           </SelectContent>
         </Select>
-        <Button variant="outline" size="sm" onClick={load}><RefreshCw className="w-4 h-4" /> Reload</Button>
+        <div className="relative w-72">
+          <Search className="w-4 h-4 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <Input className="pl-8" placeholder="Search families…" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
+        </div>
+        <Button variant="outline" size="sm" onClick={() => load(true)}><RefreshCw className="w-4 h-4" /> Reload</Button>
       </div>
       {loading && <div className="p-6 text-center text-muted-foreground">Loading…</div>}
+      {!loading && search.trim() !== "" && filtered.length === 0 && <div className="p-6 text-center text-muted-foreground">No families match.</div>}
+      <PagerControls page={page} total={filtered.length} onPage={setPage} />
       <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3 p-3">
-        {rows.map((r) => {
+        {pageSlice(filtered, page).map((r) => {
           const url = r.override_url ?? r.live_url;
           return (
             <div key={r.item_short} className="border rounded p-2 flex flex-col items-center gap-2">
@@ -323,6 +367,7 @@ function ImagesTab() {
           );
         })}
       </div>
+      <PagerControls page={page} total={filtered.length} onPage={setPage} />
     </Card>
   );
 }

@@ -4,7 +4,7 @@ import { denyLegacyBranchAccess } from "@/lib/branch-guard";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { recomputeFamilies, probeFamily, imageUrlFor, loadPricerRows, fetchImageCacheForSkus, PRICE_LEVELS } from "./pricer.server";
+import { recomputeFamilies, probeFamily, imageUrlFor, loadPricerRows, assertPdfFamilyCount, fetchImageCacheForSkus, PRICE_LEVELS } from "./pricer.server";
 import { renderPricerPdf } from "./pricer.pdf";
 
 async function assertAdmin(userId: string) {
@@ -175,6 +175,7 @@ export const generatePricerPdf = createServerFn({ method: "POST" })
     try {
       const rows = await loadPricerRows(data.filters);
       if (rows.length === 0) throw new Error("No rows match the filters");
+      assertPdfFamilyCount(rows.length);
       const buf = await renderPricerPdf({
         rows,
         name: data.name,

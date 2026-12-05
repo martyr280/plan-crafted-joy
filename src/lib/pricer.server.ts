@@ -296,6 +296,15 @@ export type PricerRow = {
   image_url: string | null;
 };
 
+// One PDF with ~10k families cannot finish rendering in the Worker; fail fast
+// with a message that tells the user how to narrow the sheet.
+export const PDF_MAX_FAMILIES = 2500;
+export function assertPdfFamilyCount(n: number): void {
+  if (n > PDF_MAX_FAMILIES) {
+    throw new Error(`This price sheet has ${n.toLocaleString("en-US")} families, which is too many for one PDF (limit ${PDF_MAX_FAMILIES.toLocaleString("en-US")}). Narrow it with Manufacturer, Category or Search and try again.`);
+  }
+}
+
 export async function loadPricerRows(filters: {
   category?: string | null;
   mfg?: string | null;
