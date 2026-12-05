@@ -168,7 +168,7 @@ export const reExtractOrderLineItems = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await requireAnyRole(context.userId, ORDER_ROLES);
     const { data: order, error: oErr } = await supabaseAdmin
-      .from("orders").select("id, raw_input").eq("id", data.orderId).single();
+      .from("orders").select("id, raw_input, line_items").eq("id", data.orderId).single();
     if (oErr || !order) throw new Error(oErr?.message ?? "Order not found");
 
     // Find the linking inbound email (created_record_id = this order id).
@@ -191,10 +191,18 @@ export const reExtractOrderLineItems = createServerFn({ method: "POST" })
       body: JSON.stringify({ email_content, attachments }),
     });
     if (!r.ok) throw new Error(`parse-po ${r.status}: ${(await r.text()).slice(0, 300)}`);
-    const po = await r.json();
-    if (po?.error) throw new Error(po.error);
+    const body = await r.json();
+    if (body?.error) throw new Error(body.error);
+    // parse-po responds { parsed: {...} }.
+    const po = body?.parsed ?? body ?? {};
+    if (po.partial) {
+      throw new Error("An attachment on this email couldn't be read, so line items were not replaced. Review this order manually.");
+    }
 
     const lineItems = Array.isArray(po.line_items) ? po.line_items : [];
+    if (lineItems.length === 0 && Array.isArray(order.line_items) && order.line_items.length > 0) {
+      throw new Error("Re-extraction found no line items, so the existing line items were kept. Review this order manually.");
+    }
     const flags = Array.isArray(po.flags) ? po.flags : [];
     await supabaseAdmin.from("orders").update({
       line_items: lineItems,

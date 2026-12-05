@@ -362,10 +362,15 @@ serve(async (req) => {
     const pdfs = (attachments || []).filter(
       (a) => (a.content_type && a.content_type.toLowerCase().includes("pdf")) || /\.pdf$/i.test(a.filename || "")
     );
+    // PDFs we could not read. Reported on the result so callers never treat a
+    // body-only extraction as the complete order.
+    const unreadable: Array<{ filename: string; reason: string }> = [];
+    const markUnreadable = (att: Attachment, reason: string) =>
+      unreadable.push({ filename: String(att.filename || "attachment.pdf").slice(0, 200), reason });
     for (const att of pdfs) {
       let b64 = att.base64;
       if (!b64 && att.url) {
-        if (!allowedAttachmentUrl(att.url)) { console.error("Blocked attachment URL host", att.filename); continue; }
+        if (!allowedAttachmentUrl(att.url)) { console.error("Blocked attachment URL host", att.filename); markUnreadable(att, "blocked source"); continue; }
         try {
           const r = await fetch(att.url, { redirect: "error" });
           if (!r.ok) throw new Error(`status ${r.status}`);
@@ -375,9 +380,13 @@ serve(async (req) => {
           if (buf.length > MAX_ATTACHMENT_BYTES) throw new Error("attachment too large");
           let bin = ""; for (let i = 0; i < buf.length; i++) bin += String.fromCharCode(buf[i]);
           b64 = btoa(bin);
-        } catch (e) { console.error("Failed to fetch attachment", att.filename, e); continue; }
+        } catch (e: any) {
+          console.error("Failed to fetch attachment", att.filename, e);
+          markUnreadable(att, e?.message === "attachment too large" ? "too large" : "download failed");
+          continue;
+        }
       }
-      if (!b64) continue;
+      if (!b64) { markUnreadable(att, "no content"); continue; }
       userContent.push({ type: "text", text: `\n--- Attached PDF: ${att.filename} ---` });
       userContent.push({ type: "image_url", image_url: { url: `data:application/pdf;base64,${b64}` } });
     }
@@ -431,6 +440,17 @@ serve(async (req) => {
     const parsed: any = call ? JSON.parse(call.function.arguments) : { customer_name: "Unknown", line_items: [], confidence: 0.3, flags: [{ field: "all", issue: "Could not parse", suggestion: "Manual entry required" }] };
     parsed.flags = parsed.flags || [];
     parsed.line_items = parsed.line_items || [];
+    if (unreadable.length) {
+      parsed.partial = true;
+      parsed.unreadable_attachments = unreadable;
+      parsed.flags.push({
+        field: "attachments",
+        issue: `${unreadable.length} PDF attachment(s) could not be read`,
+        suggestion: "Review manually; line items may be incomplete",
+        severity: "error",
+        type: "attachment_unreadable",
+      });
+    }
 
     // ---- New pipeline ----
     try {

@@ -90,21 +90,25 @@ export async function classifyAndRouteInbound(id: string): Promise<{ status: str
     if (classification === "purchase_order") {
       const attachments = Array.isArray(r.attachments) ? r.attachments : [];
       try {
-        const po = await callEdge("parse-po", {
+        const body = await callEdge("parse-po", {
           email_content: `From: ${r.from_addr}\nSubject: ${r.subject ?? ""}\n\n${r.body_text ?? ""}`,
           attachments,
         });
-        if (po && !po.error) {
+        // parse-po responds { parsed: {...} }.
+        const po = body?.parsed ?? body;
+        if (po && !body?.error && !po.error) {
           extracted = {
             ...extracted,
             ...(po.customer_name ? { customer_name: po.customer_name } : {}),
             ...(po.customer_id ? { customer_id: po.customer_id } : {}),
             ...(po.po_number ? { po_number: po.po_number } : {}),
             ...(po.ship_to ? { ship_to: po.ship_to } : {}),
-            ...(Array.isArray(po.line_items) ? { line_items: po.line_items } : {}),
+            // A partial result (unreadable PDF) must not replace the line items we already have.
+            ...(!po.partial && Array.isArray(po.line_items) ? { line_items: po.line_items } : {}),
           };
           if (typeof po.confidence === "number") update.confidence = po.confidence;
           if (Array.isArray(po.flags)) flags = [...flags, ...po.flags];
+          if (po.partial) flags.push({ field: "parse-po", issue: "PDF attachment could not be read", suggestion: "review manually" });
           update.ai_extracted = extracted;
           update.ai_flags = flags;
         }
