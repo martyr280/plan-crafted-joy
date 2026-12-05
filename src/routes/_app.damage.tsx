@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate, stripSearchParams, Link } from "@tanstack
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { zodValidator, fallback } from "@tanstack/zod-adapter";
+import { fallback } from "@tanstack/zod-adapter";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
@@ -54,7 +54,7 @@ const damageSearchSchema = z.object({
 type DamageSearch = z.infer<typeof damageSearchSchema>;
 
 export const Route = createFileRoute("/_app/damage")({
-  validateSearch: zodValidator(damageSearchSchema),
+  validateSearch: (s: Partial<DamageSearch>) => damageSearchSchema.parse(s),
   search: { middlewares: [stripSearchParams(defaults)] },
   component: DamagePage,
 });

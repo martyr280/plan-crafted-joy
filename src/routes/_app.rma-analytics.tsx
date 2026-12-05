@@ -118,7 +118,7 @@ function RmaAnalyticsPage() {
               <Link to="/rma-report">RMA Report</Link>
             </Button>
             <Button asChild variant="outline" size="sm">
-              <Link to="/damage">Damage Tracker</Link>
+              <Link to="/damage" search={{ search: "", status: "all", severity: "all", stage: "all", page: 1, pageSize: 25, sortKey: "when", sortDir: "desc" }}>Damage Tracker</Link>
             </Button>
           </div>
         }
