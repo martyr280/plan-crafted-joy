@@ -266,7 +266,9 @@ function ImagesTab() {
 
   async function load() {
     setLoading(true);
-    try { const r = await fnList({ data: { filter } }); setRows(r.families); } finally { setLoading(false); }
+    try { const r = await fnList({ data: { filter } }); setRows(r.families); }
+    catch (e: any) { toast.error(e.message ?? "Couldn't load images"); }
+    finally { setLoading(false); }
   }
   useEffect(() => { load(); /* eslint-disable-next-line */ }, [filter]);
 

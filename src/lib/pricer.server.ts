@@ -254,6 +254,34 @@ export function imageUrlFor(sku: string): string {
   return `${IMAGE_BASE}/${sku}.jpg`;
 }
 
+const IMAGE_CACHE_BATCH = 300;
+const IMAGE_CACHE_CONCURRENCY = 4;
+
+// Reads sku_image_cache for every SKU in bounded .in() batches (a single huge
+// .in() URL can fail). Any failed batch throws, so callers never render a
+// partial cache as "no image".
+export async function fetchImageCacheForSkus(
+  skus: string[],
+): Promise<Map<string, { image_url: string; status: string }>> {
+  const unique = Array.from(new Set(skus));
+  const batches: string[][] = [];
+  for (let i = 0; i < unique.length; i += IMAGE_CACHE_BATCH) batches.push(unique.slice(i, i + IMAGE_CACHE_BATCH));
+  const out = new Map<string, { image_url: string; status: string }>();
+  for (let i = 0; i < batches.length; i += IMAGE_CACHE_CONCURRENCY) {
+    const results = await Promise.all(
+      batches.slice(i, i + IMAGE_CACHE_CONCURRENCY).map((batch) =>
+        supabaseAdmin.from("sku_image_cache").select("full_sku,image_url,status").in("full_sku", batch),
+      ),
+    );
+    for (const { data, error } of results) {
+      if (error) throw new Error("Couldn't read the image cache. Try again.");
+      for (const c of data ?? [])
+        out.set(c.full_sku as string, { image_url: c.image_url as string, status: c.status as string });
+    }
+  }
+  return out;
+}
+
 export type PricerRow = {
   item_short: string;
   rep_item: string;
@@ -292,16 +320,7 @@ export async function loadPricerRows(filters: {
   );
 
   // Cached image lookups for all candidate SKUs
-  const allSkus = rows.map((r) => r.item as string);
-  const cacheBatch = new Set<string>();
-  for (let i = 0; i < allSkus.length; i += 500) cacheBatch.add(allSkus.slice(i, i + 500).join(","));
-  const { data: cached } = await supabaseAdmin
-    .from("sku_image_cache")
-    .select("full_sku,image_url,status")
-    .in("full_sku", allSkus.slice(0, 5000));
-  const cacheMap = new Map<string, { image_url: string; status: string }>();
-  for (const c of cached ?? [])
-    cacheMap.set(c.full_sku as string, { image_url: c.image_url as string, status: c.status as string });
+  const cacheMap = await fetchImageCacheForSkus(rows.map((r) => r.item as string));
 
   const { data: overrides } = await supabaseAdmin
     .from("sku_family_image_overrides")

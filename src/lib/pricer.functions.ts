@@ -4,7 +4,7 @@ import { denyLegacyBranchAccess } from "@/lib/branch-guard";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { recomputeFamilies, probeFamily, imageUrlFor, loadPricerRows, PRICE_LEVELS } from "./pricer.server";
+import { recomputeFamilies, probeFamily, imageUrlFor, loadPricerRows, fetchImageCacheForSkus, PRICE_LEVELS } from "./pricer.server";
 import { renderPricerPdf } from "./pricer.pdf";
 
 async function assertAdmin(userId: string) {
@@ -123,10 +123,7 @@ export const listFamilyImages = createServerFn({ method: "POST" })
       arr.push(r.item as string);
       families.set(fs, arr);
     }
-    const allSkus = Array.from(new Set((rows ?? []).map((r) => r.item as string)));
-    const { data: cached } = await supabaseAdmin
-      .from("sku_image_cache").select("full_sku,image_url,status").in("full_sku", allSkus.slice(0, 5000));
-    const cmap = new Map((cached ?? []).map((c) => [c.full_sku as string, c]));
+    const cmap = await fetchImageCacheForSkus((rows ?? []).map((r) => r.item as string));
     const { data: overrides } = await supabaseAdmin
       .from("sku_family_image_overrides").select("item_short,image_path");
     const omap = new Map((overrides ?? []).map((o) => [o.item_short as string, o.image_path as string]));
