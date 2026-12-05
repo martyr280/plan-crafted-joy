@@ -68,7 +68,10 @@ export function ForecastBoard({ onSelectRoute }: { onSelectRoute: (routeId: stri
         </Card>
       )}
       {q.error && (
-        <Card className="p-4 text-sm text-destructive-text">{(q.error as Error).message}</Card>
+        <Card className="p-4 text-sm text-destructive-text flex items-center justify-between gap-3">
+          <span>{(q.error as Error).message}</span>
+          <Button variant="outline" size="sm" onClick={() => q.refetch()} disabled={q.isFetching}>Retry</Button>
+        </Card>
       )}
 
       {!!snap?.routes_without_cutoffs.length && (

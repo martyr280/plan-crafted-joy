@@ -1284,6 +1284,12 @@ function ForecastTab({ routes }: { routes: RouteRow[] }) {
       </Collapsible>
 
       {q.isLoading && <div className="text-sm text-muted-foreground">Computing…</div>}
+      {q.error && (
+        <div className={`flex items-center gap-3 text-sm ${destructiveTextClass}`}>
+          <span>{(q.error as Error).message}</span>
+          <Button variant="outline" size="sm" onClick={() => q.refetch()} disabled={q.isFetching}>Retry</Button>
+        </div>
+      )}
       {days.length > 0 && (
         <Card className="p-3">
           <div className="h-72">

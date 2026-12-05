@@ -22,7 +22,9 @@ import { validateSelectSql, stripLeadingSqlComments } from "./sql-schedules.serv
 
 async function hasAnyRoleSrv(userId: string, roles: string[]): Promise<boolean> {
   for (const role of roles) {
-    const { data } = await supabaseAdmin.rpc("has_role", { _user_id: userId, _role: role as any });
+    const { data, error } = await supabaseAdmin.rpc("has_role", { _user_id: userId, _role: role as any });
+    // A failed check is an error, not "no role" — callers would otherwise show an empty view.
+    if (error) throw new Error("Unable to verify access");
     if (data) return true;
   }
   return false;
@@ -170,8 +172,9 @@ export const getTruckForecast = createServerFn({ method: "POST" })
     await requireAnyRole(context.userId);
     const scope = await scopedRouteCodesFor(context.userId);
     if (scope.scoped) {
-      const { data: r } = await supabaseAdmin
+      const { data: r, error: rErr } = await supabaseAdmin
         .from("truck_capacity_routes").select("code").eq("id", data.routeId).maybeSingle();
+      if (rErr) throw new Error("Couldn't load your route access. Try again.");
       if (!r || !scope.codes?.has(String((r as any).code).toUpperCase())) throw new Error("You do not have access to this route");
     }
     return computeForecastForRoute(data.routeId, data.horizonDays ?? 28, data.method ?? "auto");
@@ -898,7 +901,8 @@ export const getForecastBoard = createServerFn({ method: "POST" })
     const scope = await scopedRouteCodesFor(context.userId);
     let routeIds = data.routeIds;
     if (scope.scoped) {
-      const { data: rs } = await supabaseAdmin.from("truck_capacity_routes").select("id, code").limit(5000);
+      const { data: rs, error: rsErr } = await supabaseAdmin.from("truck_capacity_routes").select("id, code").limit(5000);
+      if (rsErr) throw new Error("Couldn't load your route access. Try again.");
       const allowed = (rs ?? []).filter((r: any) => scope.codes?.has(String(r.code).toUpperCase())).map((r: any) => String(r.id));
       routeIds = (routeIds ?? allowed).filter((id) => allowed.includes(id));
       if (routeIds.length === 0) routeIds = ["00000000-0000-0000-0000-000000000000"];
@@ -1142,11 +1146,12 @@ async function scopedRouteCodesFor(
     "ops_reports",
   ]);
   if (full) return { scoped: false, repCode: null, codes: null };
-  const { data: profile } = await supabaseAdmin
+  const { data: profile, error: profileErr } = await supabaseAdmin
     .from("profiles")
     .select("sales_rep_code")
     .eq("id", userId)
     .maybeSingle();
+  if (profileErr) throw new Error("Couldn't load your route access. Try again.");
   const isRep = await hasAnyRoleSrv(userId, ["sales_rep"]);
   const repCode = isRep && (profile as any)?.sales_rep_code
     ? String((profile as any).sales_rep_code)
@@ -1154,10 +1159,11 @@ async function scopedRouteCodesFor(
         .toUpperCase()
     : null;
   if (!repCode) return { scoped: true, repCode: null, codes: new Set<string>() };
-  const { data: maps } = await supabaseAdmin
+  const { data: maps, error: mapsErr } = await supabaseAdmin
     .from("route_salespeople")
     .select("route_code, rep_code, active")
     .limit(10000);
+  if (mapsErr) throw new Error("Couldn't load your route access. Try again.");
   const codes = new Set<string>(
     (maps ?? [])
       .filter((m: any) => m.active && String(m.rep_code).toUpperCase() === repCode)
