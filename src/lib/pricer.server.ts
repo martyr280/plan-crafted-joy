@@ -66,12 +66,50 @@ function priceTupleKey(r: FamilyRow): string {
   ].join("|");
 }
 
+// Model stem = item minus its trailing run of letters (the finish suffix).
+// Only valid when what is left is >= 4 chars and ends in a digit.
+function modelStem(item: string): string | null {
+  const stem = item.replace(/[A-Za-z]+$/, "");
+  return stem.length >= 4 && /\d$/.test(stem) ? stem : null;
+}
+
+// Rows from ONE price group sharing a label. level 0 = whole group, 1 =
+// model-stem cluster, 2 = a single row on its own item (never demoted).
+type FamilyUnit = { label: string; level: 0 | 1 | 2; members: FamilyRow[] };
+
+const ownItemUnit = (m: FamilyRow): FamilyUnit => ({ label: m.item, level: 2, members: [m] });
+
+// Level 1: same-stem members of one price group; a cluster of 1 keeps its item.
+function stemUnits(members: FamilyRow[]): FamilyUnit[] {
+  const clusters = new Map<string, FamilyRow[]>();
+  const units: FamilyUnit[] = [];
+  for (const m of members) {
+    const stem = modelStem(m.item);
+    if (stem == null) { units.push(ownItemUnit(m)); continue; }
+    const arr = clusters.get(stem);
+    if (arr) arr.push(m);
+    else clusters.set(stem, [m]);
+  }
+  for (const [stem, cluster] of clusters) {
+    units.push(cluster.length >= 2 ? { label: stem, level: 1, members: cluster } : ownItemUnit(cluster[0]));
+  }
+  return units;
+}
+
 /**
- * Pure family labelling. Groups by (mfg, category, list, L1..L5). A multi-member
- * group shares commonPrefix only if it is >= 4 chars and >= 60% of the group's
- * shortest item; otherwise members keep their own item. Any label that ends up
- * spanning more than one price group makes every member of those groups fall
- * back to its own item. Returns id -> item_short.
+ * Pure family labelling. Groups by (mfg, category, list, L1..L5) and never lets
+ * one label span more than one price group. Each group walks a ladder:
+ *   0. the whole group shares commonPrefix, if it is >= 4 chars and >= 60% of
+ *      the group's shortest item;
+ *   1. otherwise (or if that label collides with another price group) the group
+ *      splits into model-stem clusters: stem = item minus its trailing letters,
+ *      valid only if >= 4 chars and ending in a digit. A cluster of >= 2 shares
+ *      the stem; every other member keeps its own item;
+ *   2. a stem cluster whose label is also claimed by another price group (or is
+ *      another group's own item) falls back to own items, that cluster only.
+ * Colliding units are demoted one level per pass until stable; own items are
+ * unique in price_list and are never demoted. Singleton groups keep their own
+ * item. Returns id -> item_short.
  */
 export function computeFamilyLabels(rows: FamilyRow[]): Map<string, string> {
   const groups = new Map<string, FamilyRow[]>();
@@ -82,52 +120,57 @@ export function computeFamilyLabels(rows: FamilyRow[]): Map<string, string> {
     else groups.set(k, [r]);
   }
 
-  // Per group: one shared label, or null = members use their own item.
-  const shared = new Map<string, string | null>();
+  const units = new Map<string, FamilyUnit[]>();
   for (const [k, members] of groups) {
-    if (members.length === 1) { shared.set(k, null); continue; }
+    if (members.length === 1) { units.set(k, [ownItemUnit(members[0])]); continue; }
     const items = members.map((m) => m.item);
     const name = commonPrefix(items) || "";
     const shortest = Math.min(...items.map((s) => s.length));
-    shared.set(k, name.length >= 4 && name.length >= 0.6 * shortest ? name : null);
+    const passes = name.length >= 4 && name.length >= 0.6 * shortest;
+    units.set(k, passes ? [{ label: name, level: 0, members }] : stemUnits(members));
   }
 
-  const labelsOf = (k: string): string[] => {
-    const s = shared.get(k);
-    return s != null ? [s] : groups.get(k)!.map((m) => m.item);
-  };
+  // Labels claimed by more than one price group. Linear in rows per call.
   const collisions = () => {
     const owners = new Map<string, Set<string>>();
-    for (const k of groups.keys()) {
-      for (const l of labelsOf(k)) {
-        const set = owners.get(l) ?? new Set<string>();
+    for (const [k, us] of units) {
+      for (const u of us) {
+        const set = owners.get(u.label) ?? new Set<string>();
         set.add(k);
-        owners.set(l, set);
+        owners.set(u.label, set);
       }
     }
     const bad = new Set<string>();
-    for (const set of owners.values()) if (set.size > 1) for (const k of set) bad.add(k);
+    for (const [label, set] of owners) if (set.size > 1) bad.add(label);
     return bad;
   };
 
-  // Each pass only turns shared labels into own items, so this terminates
-  // within groups.size passes; own items are unique in price_list.
-  for (let pass = 0; pass <= groups.size; pass++) {
+  // Each pass demotes at least one shared unit by one level, and a row can be
+  // demoted twice at most, so this terminates within 2 * rows.length passes.
+  for (let pass = 0; pass <= 2 * rows.length; pass++) {
     const bad = collisions();
-    const fixable = [...bad].filter((k) => shared.get(k) != null);
-    if (fixable.length === 0) break;
-    for (const k of fixable) shared.set(k, null);
+    const fixable = (u: FamilyUnit) => u.level < 2 && bad.has(u.label);
+    let demoted = false;
+    for (const [k, us] of units) {
+      if (!us.some(fixable)) continue;
+      demoted = true;
+      units.set(
+        k,
+        us.flatMap((u) => (!fixable(u) ? [u] : u.level === 0 ? stemUnits(u.members) : u.members.map(ownItemUnit))),
+      );
+    }
+    if (!demoted) break;
   }
-  const remaining = [...collisions()].filter((k) => shared.get(k) != null);
+  const stillBad = collisions();
+  const remaining = [...units.values()].flat().filter((u) => u.level < 2 && stillBad.has(u.label));
   if (remaining.length > 0) {
     throw new Error(`computeFamilyLabels: ${remaining.length} shared labels still span more than one price group`);
   }
 
+  const labelOf = new Map<string, string>();
+  for (const us of units.values()) for (const u of us) for (const m of u.members) labelOf.set(m.id, u.label);
   const out = new Map<string, string>();
-  for (const [k, members] of groups) {
-    const s = shared.get(k);
-    for (const m of members) out.set(m.id, s ?? m.item);
-  }
+  for (const members of groups.values()) for (const m of members) out.set(m.id, labelOf.get(m.id)!);
   return out;
 }
 
