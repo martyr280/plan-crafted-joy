@@ -111,7 +111,7 @@ function systemPrompt(escalate: boolean) {
     ``,
     `Hard rules:`,
     `1. Only answer using rows actually returned by your tools in THIS turn. Never invent SKUs, customers, totals, or dates.`,
-    `2. If the tools return zero matching rows, or you cannot ground an answer, reply EXACTLY: "I don't know based on the data I can see." (You may then suggest one clarifying question.)`,
+    `2. If the tools return zero matching rows or a count of 0, reply EXACTLY: "I can't see any matching data. Either none exists or your role doesn't have access to it. If you expect it to be there, ask an admin." Only if you cannot ground an answer for other reasons (e.g. no suitable table or column), reply EXACTLY: "I don't know based on the data I can see." (You may then suggest one clarifying question.)`,
     `3. Keep answers to 1-3 short sentences unless the user asks for detail. No preamble, no apologies.`,
     `4. Use Markdown for short lists/tables only when it actually helps readability.`,
     `5. End every grounded answer with a tiny italic line listing the tables you read, like: _sources: orders, ar_aging_`,

@@ -41,6 +41,8 @@ export function getSchemaDigest(): string {
     .join("\n");
 }
 
+const VISIBILITY_NOTE = "No rows returned to this user: either none match or this user's role can't read this table. Don't say none exist.";
+
 type FilterOp = "eq" | "neq" | "gt" | "gte" | "lt" | "lte" | "like" | "ilike" | "is" | "in";
 interface Filter { column: string; op: FilterOp; value: unknown }
 
@@ -72,7 +74,10 @@ export async function queryTable(input: {
 
   const { data, error } = await q;
   if (error) throw new Error(error.message);
-  return { rows: data ?? [], rowCount: (data ?? []).length, limit };
+  const rows = data ?? [];
+  return rows.length === 0
+    ? { rows, rowCount: 0, limit, visibility_note: VISIBILITY_NOTE }
+    : { rows, rowCount: rows.length, limit };
 }
 
 export async function countTable(input: { table: string; filters?: Filter[] }, db: Db) {
@@ -86,7 +91,7 @@ export async function countTable(input: { table: string; filters?: Filter[] }, d
   }
   const { count, error } = await q;
   if (error) throw new Error(error.message);
-  return { count: count ?? 0 };
+  return (count ?? 0) === 0 ? { count: 0, visibility_note: VISIBILITY_NOTE } : { count: count as number };
 }
 
 // ---- Lovable AI Gateway helpers ----
