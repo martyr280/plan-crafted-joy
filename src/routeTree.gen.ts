@@ -9,63 +9,57 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as ResetPasswordRouteImport } from './routes/reset-password'
-import { Route as McpRouteImport } from './routes/mcp'
-import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AppRouteImport } from './routes/_app'
-import { Route as AppIndexRouteImport } from './routes/_app.index'
-import { Route as DevTerritoryMapRouteImport } from './routes/dev.territory-map'
-import { Route as AppWebsiteExportRouteImport } from './routes/_app.website-export'
-import { Route as AppWebhooksRouteImport } from './routes/_app.webhooks'
-import { Route as AppUsageRouteImport } from './routes/_app.usage'
-import { Route as AppTruckCapacityRouteImport } from './routes/_app.truck-capacity'
-import { Route as AppTerritoryMapRouteImport } from './routes/_app.territory-map'
-import { Route as AppSqlSchedulesRouteImport } from './routes/_app.sql-schedules'
-import { Route as AppSpiffRouteImport } from './routes/_app.spiff'
-import { Route as AppSettingsRouteImport } from './routes/_app.settings'
-import { Route as AppSalesReportsRouteImport } from './routes/_app.sales-reports'
-import { Route as AppSalesRouteImport } from './routes/_app.sales'
-import { Route as AppRmaReportRouteImport } from './routes/_app.rma-report'
-import { Route as AppRmaAnalyticsRouteImport } from './routes/_app.rma-analytics'
-import { Route as AppQuotesRouteImport } from './routes/_app.quotes'
-import { Route as AppPricingRouteImport } from './routes/_app.pricing'
-import { Route as AppPricerRouteImport } from './routes/_app.pricer'
-import { Route as AppOrdersRouteImport } from './routes/_app.orders'
-import { Route as AppOrderMailRouteImport } from './routes/_app.order-mail'
-import { Route as AppLogisticsRouteImport } from './routes/_app.logistics'
-import { Route as AppInventorySyncRouteImport } from './routes/_app.inventory-sync'
-import { Route as AppInventoryRouteImport } from './routes/_app.inventory'
-import { Route as AppInboxRouteImport } from './routes/_app.inbox'
-import { Route as AppEmailMonitorRouteImport } from './routes/_app.email-monitor'
-import { Route as AppDriverTimeRouteImport } from './routes/_app.driver-time'
-import { Route as AppDispatchRouteImport } from './routes/_app.dispatch'
-import { Route as AppDamageRouteImport } from './routes/_app.damage'
-import { Route as AppCatalogsRouteImport } from './routes/_app.catalogs'
-import { Route as AppBridgeRouteImport } from './routes/_app.bridge'
-import { Route as AppAuditRouteImport } from './routes/_app.audit'
-import { Route as AppAskRouteImport } from './routes/_app.ask'
-import { Route as AppArRouteImport } from './routes/_app.ar'
-import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as McpRouteImport } from './routes/mcp'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as Char91DotmcpChar93ListToolsRouteImport } from './routes/[.mcp]/list-tools'
-import { Route as AppReportsIndexRouteImport } from './routes/_app.reports.index'
-import { Route as ApiPublicSyncPricerRouteImport } from './routes/api/public/sync-pricer'
-import { Route as ApiPublicSyncE2gRouteImport } from './routes/api/public/sync-e2g'
-import { Route as ApiPublicRunSqlSchedulesRouteImport } from './routes/api/public/run-sql-schedules'
-import { Route as ApiPublicP21BridgeRouteImport } from './routes/api/public/p21-bridge'
-import { Route as ApiPublicInboundEmailRouteImport } from './routes/api/public/inbound-email'
-import { Route as ApiPublicDriverTimeTickRouteImport } from './routes/api/public/driver-time-tick'
-import { Route as AppReportsE2gRouteImport } from './routes/_app.reports.e2g'
-import { Route as Char91DotmcpChar93InvokeToolToolRouteImport } from './routes/[.mcp]/invoke-tool/$tool'
+import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
+import { Route as AppIndexRouteImport } from './routes/_app.index'
+import { Route as AppArRouteImport } from './routes/_app.ar'
+import { Route as AppAskRouteImport } from './routes/_app.ask'
+import { Route as AppAuditRouteImport } from './routes/_app.audit'
+import { Route as AppBridgeRouteImport } from './routes/_app.bridge'
+import { Route as AppCatalogsRouteImport } from './routes/_app.catalogs'
+import { Route as AppDamageRouteImport } from './routes/_app.damage'
+import { Route as AppDispatchRouteImport } from './routes/_app.dispatch'
+import { Route as AppDriverTimeRouteImport } from './routes/_app.driver-time'
+import { Route as AppEmailMonitorRouteImport } from './routes/_app.email-monitor'
+import { Route as AppInboxRouteImport } from './routes/_app.inbox'
+import { Route as AppInventoryRouteImport } from './routes/_app.inventory'
+import { Route as AppInventorySyncRouteImport } from './routes/_app.inventory-sync'
+import { Route as AppLogisticsRouteImport } from './routes/_app.logistics'
+import { Route as AppOrderMailRouteImport } from './routes/_app.order-mail'
+import { Route as AppOrdersRouteImport } from './routes/_app.orders'
+import { Route as AppPricerRouteImport } from './routes/_app.pricer'
+import { Route as AppPricingRouteImport } from './routes/_app.pricing'
+import { Route as AppQuotesRouteImport } from './routes/_app.quotes'
+import { Route as AppRmaAnalyticsRouteImport } from './routes/_app.rma-analytics'
+import { Route as AppRmaReportRouteImport } from './routes/_app.rma-report'
+import { Route as AppSalesRouteImport } from './routes/_app.sales'
+import { Route as AppSalesReportsRouteImport } from './routes/_app.sales-reports'
+import { Route as AppSettingsRouteImport } from './routes/_app.settings'
+import { Route as AppSpiffRouteImport } from './routes/_app.spiff'
+import { Route as AppSqlSchedulesRouteImport } from './routes/_app.sql-schedules'
+import { Route as AppTerritoryMapRouteImport } from './routes/_app.territory-map'
+import { Route as AppTruckCapacityRouteImport } from './routes/_app.truck-capacity'
+import { Route as AppUsageRouteImport } from './routes/_app.usage'
+import { Route as AppWebhooksRouteImport } from './routes/_app.webhooks'
+import { Route as AppWebsiteExportRouteImport } from './routes/_app.website-export'
+import { Route as DevTerritoryMapRouteImport } from './routes/dev.territory-map'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
+import { Route as Char91DotmcpChar93InvokeToolToolRouteImport } from './routes/[.mcp]/invoke-tool/$tool'
+import { Route as AppReportsIndexRouteImport } from './routes/_app.reports.index'
+import { Route as AppReportsE2gRouteImport } from './routes/_app.reports.e2g'
+import { Route as ApiPublicDriverTimeTickRouteImport } from './routes/api/public/driver-time-tick'
+import { Route as ApiPublicInboundEmailRouteImport } from './routes/api/public/inbound-email'
+import { Route as ApiPublicP21BridgeRouteImport } from './routes/api/public/p21-bridge'
+import { Route as ApiPublicRunSqlSchedulesRouteImport } from './routes/api/public/run-sql-schedules'
+import { Route as ApiPublicSyncE2gRouteImport } from './routes/api/public/sync-e2g'
+import { Route as ApiPublicSyncPricerRouteImport } from './routes/api/public/sync-pricer'
 
-const ResetPasswordRoute = ResetPasswordRouteImport.update({
-  id: '/reset-password',
-  path: '/reset-password',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const McpRoute = McpRouteImport.update({
-  id: '/mcp',
-  path: '/mcp',
+const AppRoute = AppRouteImport.update({
+  id: '/_app',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -73,163 +67,31 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppRoute = AppRouteImport.update({
-  id: '/_app',
+const McpRoute = McpRouteImport.update({
+  id: '/mcp',
+  path: '/mcp',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const Char91DotmcpChar93ListToolsRoute =
+  Char91DotmcpChar93ListToolsRouteImport.update({
+    id: '/.mcp/list-tools',
+    path: '/.mcp/list-tools',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const Char91DotwellKnownChar93OauthProtectedResourceRoute =
+  Char91DotwellKnownChar93OauthProtectedResourceRouteImport.update({
+    id: '/.well-known/oauth-protected-resource',
+    path: '/.well-known/oauth-protected-resource',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => AppRoute,
-} as any)
-const DevTerritoryMapRoute = DevTerritoryMapRouteImport.update({
-  id: '/dev/territory-map',
-  path: '/dev/territory-map',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AppWebsiteExportRoute = AppWebsiteExportRouteImport.update({
-  id: '/website-export',
-  path: '/website-export',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppWebhooksRoute = AppWebhooksRouteImport.update({
-  id: '/webhooks',
-  path: '/webhooks',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppUsageRoute = AppUsageRouteImport.update({
-  id: '/usage',
-  path: '/usage',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppTruckCapacityRoute = AppTruckCapacityRouteImport.update({
-  id: '/truck-capacity',
-  path: '/truck-capacity',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppTerritoryMapRoute = AppTerritoryMapRouteImport.update({
-  id: '/territory-map',
-  path: '/territory-map',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppSqlSchedulesRoute = AppSqlSchedulesRouteImport.update({
-  id: '/sql-schedules',
-  path: '/sql-schedules',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppSpiffRoute = AppSpiffRouteImport.update({
-  id: '/spiff',
-  path: '/spiff',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppSettingsRoute = AppSettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppSalesReportsRoute = AppSalesReportsRouteImport.update({
-  id: '/sales-reports',
-  path: '/sales-reports',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppSalesRoute = AppSalesRouteImport.update({
-  id: '/sales',
-  path: '/sales',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppRmaReportRoute = AppRmaReportRouteImport.update({
-  id: '/rma-report',
-  path: '/rma-report',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppRmaAnalyticsRoute = AppRmaAnalyticsRouteImport.update({
-  id: '/rma-analytics',
-  path: '/rma-analytics',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppQuotesRoute = AppQuotesRouteImport.update({
-  id: '/quotes',
-  path: '/quotes',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppPricingRoute = AppPricingRouteImport.update({
-  id: '/pricing',
-  path: '/pricing',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppPricerRoute = AppPricerRouteImport.update({
-  id: '/pricer',
-  path: '/pricer',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppOrdersRoute = AppOrdersRouteImport.update({
-  id: '/orders',
-  path: '/orders',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppOrderMailRoute = AppOrderMailRouteImport.update({
-  id: '/order-mail',
-  path: '/order-mail',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppLogisticsRoute = AppLogisticsRouteImport.update({
-  id: '/logistics',
-  path: '/logistics',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppInventorySyncRoute = AppInventorySyncRouteImport.update({
-  id: '/inventory-sync',
-  path: '/inventory-sync',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppInventoryRoute = AppInventoryRouteImport.update({
-  id: '/inventory',
-  path: '/inventory',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppInboxRoute = AppInboxRouteImport.update({
-  id: '/inbox',
-  path: '/inbox',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppEmailMonitorRoute = AppEmailMonitorRouteImport.update({
-  id: '/email-monitor',
-  path: '/email-monitor',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppDriverTimeRoute = AppDriverTimeRouteImport.update({
-  id: '/driver-time',
-  path: '/driver-time',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppDispatchRoute = AppDispatchRouteImport.update({
-  id: '/dispatch',
-  path: '/dispatch',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppDamageRoute = AppDamageRouteImport.update({
-  id: '/damage',
-  path: '/damage',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppCatalogsRoute = AppCatalogsRouteImport.update({
-  id: '/catalogs',
-  path: '/catalogs',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppBridgeRoute = AppBridgeRouteImport.update({
-  id: '/bridge',
-  path: '/bridge',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppAuditRoute = AppAuditRouteImport.update({
-  id: '/audit',
-  path: '/audit',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppAskRoute = AppAskRouteImport.update({
-  id: '/ask',
-  path: '/ask',
   getParentRoute: () => AppRoute,
 } as any)
 const AppArRoute = AppArRouteImport.update({
@@ -237,16 +99,165 @@ const AppArRoute = AppArRouteImport.update({
   path: '/ar',
   getParentRoute: () => AppRoute,
 } as any)
-const Char91DotwellKnownChar93OauthProtectedResourceRoute =
-  Char91DotwellKnownChar93OauthProtectedResourceRouteImport.update({
-    id: '/.well-known/oauth-protected-resource',
-    path: '/.well-known/oauth-protected-resource',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const Char91DotmcpChar93ListToolsRoute =
-  Char91DotmcpChar93ListToolsRouteImport.update({
-    id: '/.mcp/list-tools',
-    path: '/.mcp/list-tools',
+const AppAskRoute = AppAskRouteImport.update({
+  id: '/ask',
+  path: '/ask',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAuditRoute = AppAuditRouteImport.update({
+  id: '/audit',
+  path: '/audit',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppBridgeRoute = AppBridgeRouteImport.update({
+  id: '/bridge',
+  path: '/bridge',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCatalogsRoute = AppCatalogsRouteImport.update({
+  id: '/catalogs',
+  path: '/catalogs',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDamageRoute = AppDamageRouteImport.update({
+  id: '/damage',
+  path: '/damage',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDispatchRoute = AppDispatchRouteImport.update({
+  id: '/dispatch',
+  path: '/dispatch',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDriverTimeRoute = AppDriverTimeRouteImport.update({
+  id: '/driver-time',
+  path: '/driver-time',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppEmailMonitorRoute = AppEmailMonitorRouteImport.update({
+  id: '/email-monitor',
+  path: '/email-monitor',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppInboxRoute = AppInboxRouteImport.update({
+  id: '/inbox',
+  path: '/inbox',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppInventoryRoute = AppInventoryRouteImport.update({
+  id: '/inventory',
+  path: '/inventory',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppInventorySyncRoute = AppInventorySyncRouteImport.update({
+  id: '/inventory-sync',
+  path: '/inventory-sync',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppLogisticsRoute = AppLogisticsRouteImport.update({
+  id: '/logistics',
+  path: '/logistics',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppOrderMailRoute = AppOrderMailRouteImport.update({
+  id: '/order-mail',
+  path: '/order-mail',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppOrdersRoute = AppOrdersRouteImport.update({
+  id: '/orders',
+  path: '/orders',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPricerRoute = AppPricerRouteImport.update({
+  id: '/pricer',
+  path: '/pricer',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPricingRoute = AppPricingRouteImport.update({
+  id: '/pricing',
+  path: '/pricing',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppQuotesRoute = AppQuotesRouteImport.update({
+  id: '/quotes',
+  path: '/quotes',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRmaAnalyticsRoute = AppRmaAnalyticsRouteImport.update({
+  id: '/rma-analytics',
+  path: '/rma-analytics',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRmaReportRoute = AppRmaReportRouteImport.update({
+  id: '/rma-report',
+  path: '/rma-report',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSalesRoute = AppSalesRouteImport.update({
+  id: '/sales',
+  path: '/sales',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSalesReportsRoute = AppSalesReportsRouteImport.update({
+  id: '/sales-reports',
+  path: '/sales-reports',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSettingsRoute = AppSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSpiffRoute = AppSpiffRouteImport.update({
+  id: '/spiff',
+  path: '/spiff',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSqlSchedulesRoute = AppSqlSchedulesRouteImport.update({
+  id: '/sql-schedules',
+  path: '/sql-schedules',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppTerritoryMapRoute = AppTerritoryMapRouteImport.update({
+  id: '/territory-map',
+  path: '/territory-map',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppTruckCapacityRoute = AppTruckCapacityRouteImport.update({
+  id: '/truck-capacity',
+  path: '/truck-capacity',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppUsageRoute = AppUsageRouteImport.update({
+  id: '/usage',
+  path: '/usage',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppWebhooksRoute = AppWebhooksRouteImport.update({
+  id: '/webhooks',
+  path: '/webhooks',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppWebsiteExportRoute = AppWebsiteExportRouteImport.update({
+  id: '/website-export',
+  path: '/website-export',
+  getParentRoute: () => AppRoute,
+} as any)
+const DevTerritoryMapRoute = DevTerritoryMapRouteImport.update({
+  id: '/dev/territory-map',
+  path: '/dev/territory-map',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DotlovableOauthConsentRoute = DotlovableOauthConsentRouteImport.update({
+  id: '/.lovable/oauth/consent',
+  path: '/.lovable/oauth/consent',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const Char91DotmcpChar93InvokeToolToolRoute =
+  Char91DotmcpChar93InvokeToolToolRouteImport.update({
+    id: '/.mcp/invoke-tool/$tool',
+    path: '/.mcp/invoke-tool/$tool',
     getParentRoute: () => rootRouteImport,
   } as any)
 const AppReportsIndexRoute = AppReportsIndexRouteImport.update({
@@ -254,14 +265,24 @@ const AppReportsIndexRoute = AppReportsIndexRouteImport.update({
   path: '/reports/',
   getParentRoute: () => AppRoute,
 } as any)
-const ApiPublicSyncPricerRoute = ApiPublicSyncPricerRouteImport.update({
-  id: '/api/public/sync-pricer',
-  path: '/api/public/sync-pricer',
+const AppReportsE2gRoute = AppReportsE2gRouteImport.update({
+  id: '/reports/e2g',
+  path: '/reports/e2g',
+  getParentRoute: () => AppRoute,
+} as any)
+const ApiPublicDriverTimeTickRoute = ApiPublicDriverTimeTickRouteImport.update({
+  id: '/api/public/driver-time-tick',
+  path: '/api/public/driver-time-tick',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPublicSyncE2gRoute = ApiPublicSyncE2gRouteImport.update({
-  id: '/api/public/sync-e2g',
-  path: '/api/public/sync-e2g',
+const ApiPublicInboundEmailRoute = ApiPublicInboundEmailRouteImport.update({
+  id: '/api/public/inbound-email',
+  path: '/api/public/inbound-email',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicP21BridgeRoute = ApiPublicP21BridgeRouteImport.update({
+  id: '/api/public/p21-bridge',
+  path: '/api/public/p21-bridge',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicRunSqlSchedulesRoute =
@@ -270,35 +291,14 @@ const ApiPublicRunSqlSchedulesRoute =
     path: '/api/public/run-sql-schedules',
     getParentRoute: () => rootRouteImport,
   } as any)
-const ApiPublicP21BridgeRoute = ApiPublicP21BridgeRouteImport.update({
-  id: '/api/public/p21-bridge',
-  path: '/api/public/p21-bridge',
+const ApiPublicSyncE2gRoute = ApiPublicSyncE2gRouteImport.update({
+  id: '/api/public/sync-e2g',
+  path: '/api/public/sync-e2g',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPublicInboundEmailRoute = ApiPublicInboundEmailRouteImport.update({
-  id: '/api/public/inbound-email',
-  path: '/api/public/inbound-email',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiPublicDriverTimeTickRoute = ApiPublicDriverTimeTickRouteImport.update({
-  id: '/api/public/driver-time-tick',
-  path: '/api/public/driver-time-tick',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AppReportsE2gRoute = AppReportsE2gRouteImport.update({
-  id: '/reports/e2g',
-  path: '/reports/e2g',
-  getParentRoute: () => AppRoute,
-} as any)
-const Char91DotmcpChar93InvokeToolToolRoute =
-  Char91DotmcpChar93InvokeToolToolRouteImport.update({
-    id: '/.mcp/invoke-tool/$tool',
-    path: '/.mcp/invoke-tool/$tool',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const DotlovableOauthConsentRoute = DotlovableOauthConsentRouteImport.update({
-  id: '/.lovable/oauth/consent',
-  path: '/.lovable/oauth/consent',
+const ApiPublicSyncPricerRoute = ApiPublicSyncPricerRouteImport.update({
+  id: '/api/public/sync-pricer',
+  path: '/api/public/sync-pricer',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -622,18 +622,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/reset-password': {
-      id: '/reset-password'
-      path: '/reset-password'
-      fullPath: '/reset-password'
-      preLoaderRoute: typeof ResetPasswordRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/mcp': {
-      id: '/mcp'
-      path: '/mcp'
-      fullPath: '/mcp'
-      preLoaderRoute: typeof McpRouteImport
+    '/_app': {
+      id: '/_app'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
@@ -643,242 +636,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_app': {
-      id: '/_app'
-      path: ''
-      fullPath: '/'
-      preLoaderRoute: typeof AppRouteImport
+    '/mcp': {
+      id: '/mcp'
+      path: '/mcp'
+      fullPath: '/mcp'
+      preLoaderRoute: typeof McpRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_app/': {
-      id: '/_app/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof AppIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/dev/territory-map': {
-      id: '/dev/territory-map'
-      path: '/dev/territory-map'
-      fullPath: '/dev/territory-map'
-      preLoaderRoute: typeof DevTerritoryMapRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_app/website-export': {
-      id: '/_app/website-export'
-      path: '/website-export'
-      fullPath: '/website-export'
-      preLoaderRoute: typeof AppWebsiteExportRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/webhooks': {
-      id: '/_app/webhooks'
-      path: '/webhooks'
-      fullPath: '/webhooks'
-      preLoaderRoute: typeof AppWebhooksRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/usage': {
-      id: '/_app/usage'
-      path: '/usage'
-      fullPath: '/usage'
-      preLoaderRoute: typeof AppUsageRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/truck-capacity': {
-      id: '/_app/truck-capacity'
-      path: '/truck-capacity'
-      fullPath: '/truck-capacity'
-      preLoaderRoute: typeof AppTruckCapacityRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/territory-map': {
-      id: '/_app/territory-map'
-      path: '/territory-map'
-      fullPath: '/territory-map'
-      preLoaderRoute: typeof AppTerritoryMapRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/sql-schedules': {
-      id: '/_app/sql-schedules'
-      path: '/sql-schedules'
-      fullPath: '/sql-schedules'
-      preLoaderRoute: typeof AppSqlSchedulesRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/spiff': {
-      id: '/_app/spiff'
-      path: '/spiff'
-      fullPath: '/spiff'
-      preLoaderRoute: typeof AppSpiffRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/settings': {
-      id: '/_app/settings'
-      path: '/settings'
-      fullPath: '/settings'
-      preLoaderRoute: typeof AppSettingsRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/sales-reports': {
-      id: '/_app/sales-reports'
-      path: '/sales-reports'
-      fullPath: '/sales-reports'
-      preLoaderRoute: typeof AppSalesReportsRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/sales': {
-      id: '/_app/sales'
-      path: '/sales'
-      fullPath: '/sales'
-      preLoaderRoute: typeof AppSalesRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/rma-report': {
-      id: '/_app/rma-report'
-      path: '/rma-report'
-      fullPath: '/rma-report'
-      preLoaderRoute: typeof AppRmaReportRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/rma-analytics': {
-      id: '/_app/rma-analytics'
-      path: '/rma-analytics'
-      fullPath: '/rma-analytics'
-      preLoaderRoute: typeof AppRmaAnalyticsRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/quotes': {
-      id: '/_app/quotes'
-      path: '/quotes'
-      fullPath: '/quotes'
-      preLoaderRoute: typeof AppQuotesRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/pricing': {
-      id: '/_app/pricing'
-      path: '/pricing'
-      fullPath: '/pricing'
-      preLoaderRoute: typeof AppPricingRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/pricer': {
-      id: '/_app/pricer'
-      path: '/pricer'
-      fullPath: '/pricer'
-      preLoaderRoute: typeof AppPricerRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/orders': {
-      id: '/_app/orders'
-      path: '/orders'
-      fullPath: '/orders'
-      preLoaderRoute: typeof AppOrdersRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/order-mail': {
-      id: '/_app/order-mail'
-      path: '/order-mail'
-      fullPath: '/order-mail'
-      preLoaderRoute: typeof AppOrderMailRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/logistics': {
-      id: '/_app/logistics'
-      path: '/logistics'
-      fullPath: '/logistics'
-      preLoaderRoute: typeof AppLogisticsRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/inventory-sync': {
-      id: '/_app/inventory-sync'
-      path: '/inventory-sync'
-      fullPath: '/inventory-sync'
-      preLoaderRoute: typeof AppInventorySyncRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/inventory': {
-      id: '/_app/inventory'
-      path: '/inventory'
-      fullPath: '/inventory'
-      preLoaderRoute: typeof AppInventoryRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/inbox': {
-      id: '/_app/inbox'
-      path: '/inbox'
-      fullPath: '/inbox'
-      preLoaderRoute: typeof AppInboxRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/email-monitor': {
-      id: '/_app/email-monitor'
-      path: '/email-monitor'
-      fullPath: '/email-monitor'
-      preLoaderRoute: typeof AppEmailMonitorRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/driver-time': {
-      id: '/_app/driver-time'
-      path: '/driver-time'
-      fullPath: '/driver-time'
-      preLoaderRoute: typeof AppDriverTimeRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/dispatch': {
-      id: '/_app/dispatch'
-      path: '/dispatch'
-      fullPath: '/dispatch'
-      preLoaderRoute: typeof AppDispatchRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/damage': {
-      id: '/_app/damage'
-      path: '/damage'
-      fullPath: '/damage'
-      preLoaderRoute: typeof AppDamageRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/catalogs': {
-      id: '/_app/catalogs'
-      path: '/catalogs'
-      fullPath: '/catalogs'
-      preLoaderRoute: typeof AppCatalogsRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/bridge': {
-      id: '/_app/bridge'
-      path: '/bridge'
-      fullPath: '/bridge'
-      preLoaderRoute: typeof AppBridgeRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/audit': {
-      id: '/_app/audit'
-      path: '/audit'
-      fullPath: '/audit'
-      preLoaderRoute: typeof AppAuditRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/ask': {
-      id: '/_app/ask'
-      path: '/ask'
-      fullPath: '/ask'
-      preLoaderRoute: typeof AppAskRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/ar': {
-      id: '/_app/ar'
-      path: '/ar'
-      fullPath: '/ar'
-      preLoaderRoute: typeof AppArRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/.well-known/oauth-protected-resource': {
-      id: '/.well-known/oauth-protected-resource'
-      path: '/.well-known/oauth-protected-resource'
-      fullPath: '/.well-known/oauth-protected-resource'
-      preLoaderRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRouteImport
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/.mcp/list-tools': {
@@ -888,6 +657,251 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof Char91DotmcpChar93ListToolsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/.well-known/oauth-protected-resource': {
+      id: '/.well-known/oauth-protected-resource'
+      path: '/.well-known/oauth-protected-resource'
+      fullPath: '/.well-known/oauth-protected-resource'
+      preLoaderRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_app/': {
+      id: '/_app/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/ar': {
+      id: '/_app/ar'
+      path: '/ar'
+      fullPath: '/ar'
+      preLoaderRoute: typeof AppArRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/ask': {
+      id: '/_app/ask'
+      path: '/ask'
+      fullPath: '/ask'
+      preLoaderRoute: typeof AppAskRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/audit': {
+      id: '/_app/audit'
+      path: '/audit'
+      fullPath: '/audit'
+      preLoaderRoute: typeof AppAuditRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/bridge': {
+      id: '/_app/bridge'
+      path: '/bridge'
+      fullPath: '/bridge'
+      preLoaderRoute: typeof AppBridgeRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/catalogs': {
+      id: '/_app/catalogs'
+      path: '/catalogs'
+      fullPath: '/catalogs'
+      preLoaderRoute: typeof AppCatalogsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/damage': {
+      id: '/_app/damage'
+      path: '/damage'
+      fullPath: '/damage'
+      preLoaderRoute: typeof AppDamageRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/dispatch': {
+      id: '/_app/dispatch'
+      path: '/dispatch'
+      fullPath: '/dispatch'
+      preLoaderRoute: typeof AppDispatchRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/driver-time': {
+      id: '/_app/driver-time'
+      path: '/driver-time'
+      fullPath: '/driver-time'
+      preLoaderRoute: typeof AppDriverTimeRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/email-monitor': {
+      id: '/_app/email-monitor'
+      path: '/email-monitor'
+      fullPath: '/email-monitor'
+      preLoaderRoute: typeof AppEmailMonitorRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/inbox': {
+      id: '/_app/inbox'
+      path: '/inbox'
+      fullPath: '/inbox'
+      preLoaderRoute: typeof AppInboxRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/inventory': {
+      id: '/_app/inventory'
+      path: '/inventory'
+      fullPath: '/inventory'
+      preLoaderRoute: typeof AppInventoryRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/inventory-sync': {
+      id: '/_app/inventory-sync'
+      path: '/inventory-sync'
+      fullPath: '/inventory-sync'
+      preLoaderRoute: typeof AppInventorySyncRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/logistics': {
+      id: '/_app/logistics'
+      path: '/logistics'
+      fullPath: '/logistics'
+      preLoaderRoute: typeof AppLogisticsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/order-mail': {
+      id: '/_app/order-mail'
+      path: '/order-mail'
+      fullPath: '/order-mail'
+      preLoaderRoute: typeof AppOrderMailRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/orders': {
+      id: '/_app/orders'
+      path: '/orders'
+      fullPath: '/orders'
+      preLoaderRoute: typeof AppOrdersRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/pricer': {
+      id: '/_app/pricer'
+      path: '/pricer'
+      fullPath: '/pricer'
+      preLoaderRoute: typeof AppPricerRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/pricing': {
+      id: '/_app/pricing'
+      path: '/pricing'
+      fullPath: '/pricing'
+      preLoaderRoute: typeof AppPricingRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/quotes': {
+      id: '/_app/quotes'
+      path: '/quotes'
+      fullPath: '/quotes'
+      preLoaderRoute: typeof AppQuotesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/rma-analytics': {
+      id: '/_app/rma-analytics'
+      path: '/rma-analytics'
+      fullPath: '/rma-analytics'
+      preLoaderRoute: typeof AppRmaAnalyticsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/rma-report': {
+      id: '/_app/rma-report'
+      path: '/rma-report'
+      fullPath: '/rma-report'
+      preLoaderRoute: typeof AppRmaReportRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/sales': {
+      id: '/_app/sales'
+      path: '/sales'
+      fullPath: '/sales'
+      preLoaderRoute: typeof AppSalesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/sales-reports': {
+      id: '/_app/sales-reports'
+      path: '/sales-reports'
+      fullPath: '/sales-reports'
+      preLoaderRoute: typeof AppSalesReportsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settings': {
+      id: '/_app/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof AppSettingsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/spiff': {
+      id: '/_app/spiff'
+      path: '/spiff'
+      fullPath: '/spiff'
+      preLoaderRoute: typeof AppSpiffRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/sql-schedules': {
+      id: '/_app/sql-schedules'
+      path: '/sql-schedules'
+      fullPath: '/sql-schedules'
+      preLoaderRoute: typeof AppSqlSchedulesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/territory-map': {
+      id: '/_app/territory-map'
+      path: '/territory-map'
+      fullPath: '/territory-map'
+      preLoaderRoute: typeof AppTerritoryMapRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/truck-capacity': {
+      id: '/_app/truck-capacity'
+      path: '/truck-capacity'
+      fullPath: '/truck-capacity'
+      preLoaderRoute: typeof AppTruckCapacityRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/usage': {
+      id: '/_app/usage'
+      path: '/usage'
+      fullPath: '/usage'
+      preLoaderRoute: typeof AppUsageRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/webhooks': {
+      id: '/_app/webhooks'
+      path: '/webhooks'
+      fullPath: '/webhooks'
+      preLoaderRoute: typeof AppWebhooksRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/website-export': {
+      id: '/_app/website-export'
+      path: '/website-export'
+      fullPath: '/website-export'
+      preLoaderRoute: typeof AppWebsiteExportRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/dev/territory-map': {
+      id: '/dev/territory-map'
+      path: '/dev/territory-map'
+      fullPath: '/dev/territory-map'
+      preLoaderRoute: typeof DevTerritoryMapRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.lovable/oauth/consent': {
+      id: '/.lovable/oauth/consent'
+      path: '/.lovable/oauth/consent'
+      fullPath: '/.lovable/oauth/consent'
+      preLoaderRoute: typeof DotlovableOauthConsentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.mcp/invoke-tool/$tool': {
+      id: '/.mcp/invoke-tool/$tool'
+      path: '/.mcp/invoke-tool/$tool'
+      fullPath: '/.mcp/invoke-tool/$tool'
+      preLoaderRoute: typeof Char91DotmcpChar93InvokeToolToolRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/reports/': {
       id: '/_app/reports/'
       path: '/reports'
@@ -895,32 +909,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppReportsIndexRouteImport
       parentRoute: typeof AppRoute
     }
-    '/api/public/sync-pricer': {
-      id: '/api/public/sync-pricer'
-      path: '/api/public/sync-pricer'
-      fullPath: '/api/public/sync-pricer'
-      preLoaderRoute: typeof ApiPublicSyncPricerRouteImport
-      parentRoute: typeof rootRouteImport
+    '/_app/reports/e2g': {
+      id: '/_app/reports/e2g'
+      path: '/reports/e2g'
+      fullPath: '/reports/e2g'
+      preLoaderRoute: typeof AppReportsE2gRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/api/public/sync-e2g': {
-      id: '/api/public/sync-e2g'
-      path: '/api/public/sync-e2g'
-      fullPath: '/api/public/sync-e2g'
-      preLoaderRoute: typeof ApiPublicSyncE2gRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/run-sql-schedules': {
-      id: '/api/public/run-sql-schedules'
-      path: '/api/public/run-sql-schedules'
-      fullPath: '/api/public/run-sql-schedules'
-      preLoaderRoute: typeof ApiPublicRunSqlSchedulesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/p21-bridge': {
-      id: '/api/public/p21-bridge'
-      path: '/api/public/p21-bridge'
-      fullPath: '/api/public/p21-bridge'
-      preLoaderRoute: typeof ApiPublicP21BridgeRouteImport
+    '/api/public/driver-time-tick': {
+      id: '/api/public/driver-time-tick'
+      path: '/api/public/driver-time-tick'
+      fullPath: '/api/public/driver-time-tick'
+      preLoaderRoute: typeof ApiPublicDriverTimeTickRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/inbound-email': {
@@ -930,32 +930,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicInboundEmailRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/driver-time-tick': {
-      id: '/api/public/driver-time-tick'
-      path: '/api/public/driver-time-tick'
-      fullPath: '/api/public/driver-time-tick'
-      preLoaderRoute: typeof ApiPublicDriverTimeTickRouteImport
+    '/api/public/p21-bridge': {
+      id: '/api/public/p21-bridge'
+      path: '/api/public/p21-bridge'
+      fullPath: '/api/public/p21-bridge'
+      preLoaderRoute: typeof ApiPublicP21BridgeRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_app/reports/e2g': {
-      id: '/_app/reports/e2g'
-      path: '/reports/e2g'
-      fullPath: '/reports/e2g'
-      preLoaderRoute: typeof AppReportsE2gRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/.mcp/invoke-tool/$tool': {
-      id: '/.mcp/invoke-tool/$tool'
-      path: '/.mcp/invoke-tool/$tool'
-      fullPath: '/.mcp/invoke-tool/$tool'
-      preLoaderRoute: typeof Char91DotmcpChar93InvokeToolToolRouteImport
+    '/api/public/run-sql-schedules': {
+      id: '/api/public/run-sql-schedules'
+      path: '/api/public/run-sql-schedules'
+      fullPath: '/api/public/run-sql-schedules'
+      preLoaderRoute: typeof ApiPublicRunSqlSchedulesRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/.lovable/oauth/consent': {
-      id: '/.lovable/oauth/consent'
-      path: '/.lovable/oauth/consent'
-      fullPath: '/.lovable/oauth/consent'
-      preLoaderRoute: typeof DotlovableOauthConsentRouteImport
+    '/api/public/sync-e2g': {
+      id: '/api/public/sync-e2g'
+      path: '/api/public/sync-e2g'
+      fullPath: '/api/public/sync-e2g'
+      preLoaderRoute: typeof ApiPublicSyncE2gRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/sync-pricer': {
+      id: '/api/public/sync-pricer'
+      path: '/api/public/sync-pricer'
+      fullPath: '/api/public/sync-pricer'
+      preLoaderRoute: typeof ApiPublicSyncPricerRouteImport
       parentRoute: typeof rootRouteImport
     }
   }

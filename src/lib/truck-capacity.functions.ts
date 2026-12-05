@@ -367,7 +367,8 @@ export const commitTruckImport = createServerFn({ method: "POST" })
 
 export const exportTruckWorkbook = createServerFn({ method: "GET" })
   .middleware([denyLegacyBranchAccess])
-  .handler(async () => {
+  .handler(async ({ context }) => {
+    await requireAnyRole(context.userId);
     const buf = await exportCapacityWorkbook();
     return {
       base64: buf.toString("base64"),
@@ -1017,7 +1018,8 @@ export const getForecastVsActual = createServerFn({ method: "POST" })
   .inputValidator((i) =>
     z.object({ days: z.number().int().min(1).max(3650).optional() }).parse(i ?? {}),
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    await requireAnyRole(context.userId);
     const { actualsByRouteDay, summarize } = await import("./truck-capacity/score");
     const days = data.days ?? 365;
     const since = new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
@@ -1637,7 +1639,8 @@ export const exportForecastVsTracker = createServerFn({ method: "POST" })
 /** Read-only fixed scoreboard v1. The shadow median appears ONLY here, labeled as shadow; it is never served. */
 export const getTruckScoreboardV1 = createServerFn({ method: "GET" })
   .middleware([denyLegacyBranchAccess])
-  .handler(async () => {
+  .handler(async ({ context }) => {
+    await requireAnyRole(context.userId);
     const { data, error } = await supabaseAdmin.from("tc_scoreboard_v1").select("*").limit(200);
     if (error) throw new Error(error.message);
     return { rows: data ?? [] };
