@@ -185,9 +185,12 @@ function FamiliesTab() {
     try {
       const r = await fnList({ data: { search: search || undefined } });
       setRows(r.families as any);
+      setLoadError(false);
       setAppliedSearch(search);
       setPage(1);
     } catch (e: any) {
+      setRows([]);
+      setPage(1);
       setLoadError(true);
       toast.error(e.message ?? "Couldn't load families");
     } finally { setLoading(false); }
