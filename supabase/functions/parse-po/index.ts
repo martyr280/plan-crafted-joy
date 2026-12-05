@@ -329,6 +329,21 @@ async function authorizeCaller(req: Request): Promise<Response | null> {
   return deny(403, "forbidden");
 }
 
+// Attachment URLs are fetched only from known mail/storage hosts over https, never from
+// IP literals or internal names, so a crafted attachment cannot make this function call
+// arbitrary or internal addresses. Downloads are size-capped.
+const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
+function allowedAttachmentUrl(raw: string): boolean {
+  let u: URL;
+  try { u = new URL(raw); } catch { return false; }
+  if (u.protocol !== "https:" || u.username || u.password || (u.port && u.port !== "443")) return false;
+  const host = u.hostname.toLowerCase();
+  if (/^[\d.]+$/.test(host) || host.includes(":") || !host.includes(".")) return false;
+  const own = (() => { try { return new URL(Deno.env.get("SUPABASE_URL") ?? "").hostname.toLowerCase(); } catch { return ""; } })();
+  if (own && host === own) return true;
+  return ["resend.com", "resend.app", "resend.dev"].some((d) => host === d || host.endsWith("." + d));
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   const denied = await authorizeCaller(req);
@@ -350,9 +365,14 @@ serve(async (req) => {
     for (const att of pdfs) {
       let b64 = att.base64;
       if (!b64 && att.url) {
+        if (!allowedAttachmentUrl(att.url)) { console.error("Blocked attachment URL host", att.filename); continue; }
         try {
-          const r = await fetch(att.url);
+          const r = await fetch(att.url, { redirect: "error" });
+          if (!r.ok) throw new Error(`status ${r.status}`);
+          const len = Number(r.headers.get("content-length") ?? "0");
+          if (len > MAX_ATTACHMENT_BYTES) throw new Error("attachment too large");
           const buf = new Uint8Array(await r.arrayBuffer());
+          if (buf.length > MAX_ATTACHMENT_BYTES) throw new Error("attachment too large");
           let bin = ""; for (let i = 0; i < buf.length; i++) bin += String.fromCharCode(buf[i]);
           b64 = btoa(bin);
         } catch (e) { console.error("Failed to fetch attachment", att.filename, e); continue; }

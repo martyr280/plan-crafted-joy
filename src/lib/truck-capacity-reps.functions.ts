@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { requireAnyRole } from "@/lib/role-gate.server";
 import { denyLegacyBranchAccess } from "@/lib/branch-guard";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
@@ -54,10 +55,11 @@ export const getTruckRepScope = createServerFn({ method: "GET" })
     const full = await hasAnyRoleSrv(context.userId, FULL_VIEW_ROLES);
     if (full) return { scoped: false as const, repCode: null, repName: null, routeCodes: [] as string[] };
 
+    const isRep = await hasAnyRoleSrv(context.userId, ["sales_rep"]);
     const { data: profile } = await db()
       .from("profiles").select("sales_rep_code, display_name")
       .eq("id", context.userId).maybeSingle();
-    const repCode: string | null = profile?.sales_rep_code
+    const repCode: string | null = isRep && profile?.sales_rep_code
       ? String(profile.sales_rep_code).trim().toUpperCase()
       : null;
 
@@ -86,7 +88,8 @@ export const listRouteSalespeople = createServerFn({ method: "GET" })
  */
 export const listKnownRepCodes = createServerFn({ method: "GET" })
   .middleware([denyLegacyBranchAccess])
-  .handler(async () => {
+  .handler(async ({ context }) => {
+    await requireAnyRole(context.userId, FULL_VIEW_ROLES);
     const out = new Map<string, string | null>();
     const { data: profiles } = await db()
       .from("profiles").select("sales_rep_code, display_name").not("sales_rep_code", "is", null).limit(5000);
@@ -233,7 +236,7 @@ export const getUnderfilledRoutes = createServerFn({ method: "POST" })
     let scopeRepCode: string | null = null;
     if (!full) {
       const { data: profile } = await db().from("profiles").select("sales_rep_code").eq("id", context.userId).maybeSingle();
-      scopeRepCode = profile?.sales_rep_code ? String(profile.sales_rep_code).trim().toUpperCase() : null;
+      scopeRepCode = (await hasAnyRoleSrv(context.userId, ["sales_rep"])) && profile?.sales_rep_code ? String(profile.sales_rep_code).trim().toUpperCase() : null;
       if (!scopeRepCode) {
         return {
           weeks, threshold, minWeeksBelow, weekStarts, scoped: true,

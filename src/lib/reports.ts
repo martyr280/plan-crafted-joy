@@ -103,9 +103,14 @@ function fmtCell(v: any) {
   return String(v);
 }
 
+/** Neutralize spreadsheet formula prefixes (=, +, -, @, tab, CR) so exported text never runs as a formula. */
+export function csvSafe(v: string): string {
+  return /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
+}
+
 export function downloadCsv(filename: string, columns: { key: string; label: string }[], rows: any[]) {
   const header = columns.map((c) => `"${c.label}"`).join(",");
-  const body = rows.map((r) => columns.map((c) => `"${fmtCell(r[c.key]).replace(/"/g, '""')}"`).join(",")).join("\n");
+  const body = rows.map((r) => columns.map((c) => `"${(typeof r[c.key] === "string" ? csvSafe(fmtCell(r[c.key])) : fmtCell(r[c.key])).replace(/"/g, '""')}"`).join(",")).join("\n");
   const blob = new Blob([header + "\n" + body], { type: "text/csv" });
   triggerDownload(blob, filename);
 }

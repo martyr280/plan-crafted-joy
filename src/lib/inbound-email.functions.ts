@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { requireAnyRole, INBOUND_READ_ROLES, ORDER_ROLES } from "@/lib/role-gate.server";
 import { denyLegacyBranchAccess } from "@/lib/branch-guard";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
@@ -9,6 +10,7 @@ export const reprocessInboundEmail = createServerFn({ method: "POST" })
   .middleware([denyLegacyBranchAccess])
   .inputValidator(z.object({ id: z.string().uuid() }).parse)
   .handler(async ({ data, context }) => {
+    await requireAnyRole(context.userId, INBOUND_READ_ROLES);
     // Reset markers so the row goes through the full pipeline again.
     await supabaseAdmin
       .from("inbound_emails")
@@ -33,7 +35,8 @@ export const listInboundEmails = createServerFn({ method: "POST" })
       limit: z.number().int().min(1).max(200).default(100),
     }).parse,
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    await requireAnyRole(context.userId, INBOUND_READ_ROLES);
     let q = supabaseAdmin
       .from("inbound_emails")
       .select("id, from_addr, from_name, subject, classification, confidence, status, ai_summary, created_record_type, created_record_id, received_at, processed_at, error, referenced_order_id, change_type, is_internal")
@@ -49,7 +52,8 @@ export const listInboundEmails = createServerFn({ method: "POST" })
 export const getInboundEmail = createServerFn({ method: "POST" })
   .middleware([denyLegacyBranchAccess])
   .inputValidator(z.object({ id: z.string().uuid() }).parse)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    await requireAnyRole(context.userId, INBOUND_READ_ROLES);
     const { data: row, error } = await supabaseAdmin
       .from("inbound_emails").select("*").eq("id", data.id).single();
     if (error) throw new Error(error.message);
@@ -60,6 +64,7 @@ export const reclassifyInboundEmail = createServerFn({ method: "POST" })
   .middleware([denyLegacyBranchAccess])
   .inputValidator(z.object({ id: z.string().uuid() }).parse)
   .handler(async ({ data, context }) => {
+    await requireAnyRole(context.userId, INBOUND_READ_ROLES);
     const { data: row } = await supabaseAdmin.from("inbound_emails").select("*").eq("id", data.id).single();
     if (!row) throw new Error("Not found");
     const url = `${process.env.SUPABASE_URL}/functions/v1/classify-inbound-email`;
@@ -87,6 +92,7 @@ export const dismissInboundEmail = createServerFn({ method: "POST" })
   .middleware([denyLegacyBranchAccess])
   .inputValidator(z.object({ id: z.string().uuid() }).parse)
   .handler(async ({ data, context }) => {
+    await requireAnyRole(context.userId, INBOUND_READ_ROLES);
     await supabaseAdmin.from("inbound_emails").update({
       status: "dismissed",
       reviewed_by: context.userId,
@@ -108,7 +114,8 @@ export const resolveOrderLineSku = createServerFn({ method: "POST" })
       rememberMapping: z.boolean().default(false),
     }).parse,
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    await requireAnyRole(context.userId, ORDER_ROLES);
     const { data: order, error } = await supabaseAdmin
       .from("orders").select("id, line_items").eq("id", data.orderId).single();
     if (error || !order) throw new Error(error?.message ?? "Order not found");
@@ -158,7 +165,8 @@ export const resolveOrderLineSku = createServerFn({ method: "POST" })
 export const reExtractOrderLineItems = createServerFn({ method: "POST" })
   .middleware([denyLegacyBranchAccess])
   .inputValidator(z.object({ orderId: z.string().uuid() }).parse)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    await requireAnyRole(context.userId, ORDER_ROLES);
     const { data: order, error: oErr } = await supabaseAdmin
       .from("orders").select("id, raw_input").eq("id", data.orderId).single();
     if (oErr || !order) throw new Error(oErr?.message ?? "Order not found");

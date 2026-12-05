@@ -1,5 +1,6 @@
 // Server functions for the SharePoint workbook sync (pull only).
 import { createServerFn } from "@tanstack/react-start";
+import { requireAnyRole, LOGISTICS_ADMIN_ROLES } from "@/lib/role-gate.server";
 import { denyLegacyBranchAccess } from "@/lib/branch-guard";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -20,7 +21,8 @@ async function requireLogisticsAdmin(userId: string) {
 
 export const getWorkbookSyncStatus = createServerFn({ method: "GET" })
   .middleware([denyLegacyBranchAccess])
-  .handler(async () => {
+  .handler(async ({ context }) => {
+    await requireAnyRole(context.userId, LOGISTICS_ADMIN_ROLES);
     const { connectorStatus, getWorkbookSyncSettings } = await import("./truck-capacity/workbook-sync.server");
     const settings = await getWorkbookSyncSettings();
     const [{ data: state }, { data: logs }, { data: sheetMap }, missingRes] = await Promise.all([

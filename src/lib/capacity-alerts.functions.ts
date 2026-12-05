@@ -23,6 +23,8 @@ async function requireManager(userId: string) {
 }
 
 async function repCodeOf(userId: string): Promise<string | null> {
+  // Rep scope requires a current sales_rep role; the profile code itself is admin-assigned only.
+  if (!(await hasAnyRoleSrv(userId, ["sales_rep"]))) return null;
   const { data } = await db().from("profiles").select("sales_rep_code").eq("id", userId).maybeSingle();
   return data?.sales_rep_code ? String(data.sales_rep_code).trim().toUpperCase() : null;
 }

@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { requireAnyRole, INBOUND_READ_ROLES } from "@/lib/role-gate.server";
 import { denyLegacyBranchAccess } from "@/lib/branch-guard";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
@@ -22,7 +23,8 @@ export const getEmailMonitorStats = createServerFn({ method: "POST" })
       ordersOnly: z.boolean().default(true),
     }).parse,
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    await requireAnyRole(context.userId, INBOUND_READ_ROLES);
     const since = new Date(Date.now() - data.days * 24 * 60 * 60 * 1000).toISOString();
 
     const { data: rows, error } = await supabaseAdmin

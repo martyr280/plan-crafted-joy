@@ -21,7 +21,12 @@ export const Route = createFileRoute("/auth")({
 
 // Only allow same-origin relative paths as post-auth destinations.
 function safeNext(next: string): string {
-  if (!next || !next.startsWith("/") || next.startsWith("//")) return "/";
+  if (!next || !next.startsWith("/") || next.startsWith("//") || next.includes("\\") || /[\u0000-\u001f]/.test(next)) return "/";
+  try {
+    if (new URL(next, "https://x.invalid").origin !== "https://x.invalid") return "/";
+  } catch {
+    return "/";
+  }
   return next;
 }
 

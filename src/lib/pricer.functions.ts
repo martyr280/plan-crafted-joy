@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { requireAnyRole, PRICE_READ_ROLES, PRICER_PUB_ROLES } from "@/lib/role-gate.server";
 import { denyLegacyBranchAccess } from "@/lib/branch-guard";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -22,7 +23,8 @@ export const recomputeSkuFamilies = createServerFn({ method: "POST" })
 export const listSkuFamilies = createServerFn({ method: "POST" })
   .middleware([denyLegacyBranchAccess])
   .inputValidator(z.object({ search: z.string().optional() }).parse)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    await requireAnyRole(context.userId, PRICE_READ_ROLES);
     const { fetchAllRows } = await import("./supabase-fetch-all");
     const rows = await fetchAllRows<any>(
       () => {
@@ -107,7 +109,8 @@ export const probeFamilyImage = createServerFn({ method: "POST" })
 export const listFamilyImages = createServerFn({ method: "POST" })
   .middleware([denyLegacyBranchAccess])
   .inputValidator(z.object({ filter: z.enum(["all", "missing"]).default("all") }).parse)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    await requireAnyRole(context.userId, PRICE_READ_ROLES);
     const { fetchAllRows } = await import("./supabase-fetch-all");
     const rows = await fetchAllRows<any>(
       () => supabaseAdmin.from("price_list").select("item,item_short", { count: "exact" }).not("item_short", "is", null) as any,
@@ -198,7 +201,8 @@ export const generatePricerPdf = createServerFn({ method: "POST" })
 
 export const listPricerPublications = createServerFn({ method: "POST" })
   .middleware([denyLegacyBranchAccess])
-  .handler(async () => {
+  .handler(async ({ context }) => {
+    await requireAnyRole(context.userId, PRICER_PUB_ROLES);
     const { data, error } = await supabaseAdmin
       .from("pricer_publications")
       .select("*")
@@ -219,7 +223,8 @@ export const listPricerPublications = createServerFn({ method: "POST" })
 
 export const listPricerFilters = createServerFn({ method: "POST" })
   .middleware([denyLegacyBranchAccess])
-  .handler(async () => {
+  .handler(async ({ context }) => {
+    await requireAnyRole(context.userId, PRICE_READ_ROLES);
     const { fetchAllRows } = await import("./supabase-fetch-all");
     const data = await fetchAllRows<any>(
       () => supabaseAdmin.from("price_list").select("category,mfg", { count: "exact" }) as any,

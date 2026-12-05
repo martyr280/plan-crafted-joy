@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { requireAnyRole } from "@/lib/role-gate.server";
 import { denyLegacyBranchAccess } from "@/lib/branch-guard";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
@@ -161,7 +162,8 @@ export const getRmaAttribution = createServerFn({ method: "POST" })
       multiple: z.number().min(1).max(10).optional(),
     }).parse(i),
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    await requireAnyRole(context.userId);
     const { snapshot, rows } = await loadSnapshotRows({ from: data.from, to: data.to });
     const volumes = await shipmentVolumes({ from: data.from, to: data.to });
     const config = {
@@ -215,7 +217,8 @@ export const listRmaEntityMonthly = createServerFn({ method: "POST" })
       limit: z.number().int().min(1).max(5000).optional(),
     }).parse(i),
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    await requireAnyRole(context.userId);
     let q = supabaseAdmin
       .from("rma_entity_monthly")
       .select("*")
@@ -234,7 +237,8 @@ export const listRmaEntityMonthly = createServerFn({ method: "POST" })
  */
 export const getRmaOrderIndex = createServerFn({ method: "GET" })
   .middleware([denyLegacyBranchAccess])
-  .handler(async () => {
+  .handler(async ({ context }) => {
+    await requireAnyRole(context.userId);
     return await snapshotOrderIndex();
   });
 

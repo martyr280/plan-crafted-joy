@@ -1,5 +1,7 @@
 // Server-only helpers for Ask Nelson chat.
-import { supabaseAdmin } from "@/integrations/supabase/client.server";
+// Tool reads run through the signed-in user's own client, so each table's row-level
+// security decides what the model can see for that user (never the service role).
+type Db = { from: (t: never) => any };
 
 // Whitelist of tables the model may query, with the columns it may see.
 // Sensitive columns (emails, raw payloads) are intentionally trimmed.
@@ -48,7 +50,7 @@ export async function queryTable(input: {
   filters?: Filter[];
   order?: { column: string; ascending?: boolean };
   limit?: number;
-}) {
+}, db: Db) {
   const cols = TABLE_WHITELIST[input.table];
   if (!cols) throw new Error(`Table "${input.table}" is not accessible.`);
   const selectCols = input.select && input.select.length
@@ -56,10 +58,10 @@ export async function queryTable(input: {
     : cols;
   if (!selectCols.length) throw new Error(`No selectable columns for ${input.table}.`);
 
-  let q = supabaseAdmin.from(input.table as never).select(selectCols.join(","));
+  let q = db.from(input.table as never).select(selectCols.join(","));
   for (const f of input.filters ?? []) {
     if (!cols.includes(f.column)) throw new Error(`Unknown column "${f.column}" on ${input.table}.`);
-    // @ts-expect-error dynamic op
+    // dynamic op
     q = q[f.op](f.column, f.value);
   }
   if (input.order && cols.includes(input.order.column)) {
@@ -73,13 +75,13 @@ export async function queryTable(input: {
   return { rows: data ?? [], rowCount: (data ?? []).length, limit };
 }
 
-export async function countTable(input: { table: string; filters?: Filter[] }) {
+export async function countTable(input: { table: string; filters?: Filter[] }, db: Db) {
   const cols = TABLE_WHITELIST[input.table];
   if (!cols) throw new Error(`Table "${input.table}" is not accessible.`);
-  let q = supabaseAdmin.from(input.table as never).select("*", { count: "exact", head: true });
+  let q = db.from(input.table as never).select("*", { count: "exact", head: true });
   for (const f of input.filters ?? []) {
     if (!cols.includes(f.column)) throw new Error(`Unknown column "${f.column}" on ${input.table}.`);
-    // @ts-expect-error dynamic op
+    // dynamic op
     q = q[f.op](f.column, f.value);
   }
   const { count, error } = await q;
@@ -196,11 +198,11 @@ export const ASK_NELSON_TOOLS = [
   },
 ];
 
-export async function runTool(name: string, args: any) {
+export async function runTool(name: string, args: any, db: Db) {
   if (name === "list_tables") {
     return Object.fromEntries(Object.entries(TABLE_WHITELIST).map(([t, cols]) => [t, cols]));
   }
-  if (name === "query_table") return await queryTable(args);
-  if (name === "count_table") return await countTable(args);
+  if (name === "query_table") return await queryTable(args, db);
+  if (name === "count_table") return await countTable(args, db);
   throw new Error(`Unknown tool: ${name}`);
 }

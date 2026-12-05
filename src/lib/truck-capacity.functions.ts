@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { requireAnyRole, LOGISTICS_ADMIN_ROLES } from "@/lib/role-gate.server";
 import { denyLegacyBranchAccess } from "@/lib/branch-guard";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
@@ -39,7 +40,8 @@ async function requireLogisticsAdmin(userId: string) {
 
 export const listTruckRoutes = createServerFn({ method: "GET" })
   .middleware([denyLegacyBranchAccess])
-  .handler(async () => {
+  .handler(async ({ context }) => {
+    await requireAnyRole(context.userId);
     const { data, error } = await supabaseAdmin
       .from("truck_capacity_routes")
       .select("*")
@@ -56,7 +58,8 @@ export const listTruckRoutes = createServerFn({ method: "GET" })
  */
 export const getTruckRunsFreshness = createServerFn({ method: "GET" })
   .middleware([denyLegacyBranchAccess])
-  .handler(async () => {
+  .handler(async ({ context }) => {
+    await requireAnyRole(context.userId);
     const { data, error } = await supabaseAdmin
       .from("truck_capacity_runs")
       .select("run_date")
@@ -85,7 +88,8 @@ export const listTruckRuns = createServerFn({ method: "POST" })
       })
       .parse(i),
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    await requireAnyRole(context.userId);
     // Top-N read: only the first `limit` rows (default 500), never the whole table.
     const { fetchFirstRows } = await import("./supabase-fetch-all");
     const rows = await fetchFirstRows<any>(
@@ -162,9 +166,16 @@ export const getTruckForecast = createServerFn({ method: "POST" })
       })
       .parse(i),
   )
-  .handler(async ({ data }) =>
-    computeForecastForRoute(data.routeId, data.horizonDays ?? 28, data.method ?? "auto"),
-  );
+  .handler(async ({ data, context }) => {
+    await requireAnyRole(context.userId);
+    const scope = await scopedRouteCodesFor(context.userId);
+    if (scope.scoped) {
+      const { data: r } = await supabaseAdmin
+        .from("truck_capacity_routes").select("code").eq("id", data.routeId).maybeSingle();
+      if (!r || !scope.codes?.has(String((r as any).code).toUpperCase())) throw new Error("You do not have access to this route");
+    }
+    return computeForecastForRoute(data.routeId, data.horizonDays ?? 28, data.method ?? "auto");
+  });
 
 export const retrainTruckModel = createServerFn({ method: "POST" })
   .middleware([denyLegacyBranchAccess])
@@ -176,7 +187,8 @@ export const retrainTruckModel = createServerFn({ method: "POST" })
 
 export const listTruckModelVersions = createServerFn({ method: "GET" })
   .middleware([denyLegacyBranchAccess])
-  .handler(async () => {
+  .handler(async ({ context }) => {
+    await requireAnyRole(context.userId);
     const { data, error } = await supabaseAdmin
       .from("truck_capacity_model_versions")
       .select(
@@ -190,7 +202,8 @@ export const listTruckModelVersions = createServerFn({ method: "GET" })
 
 export const getTruckAccuracy = createServerFn({ method: "GET" })
   .middleware([denyLegacyBranchAccess])
-  .handler(async () => {
+  .handler(async ({ context }) => {
+    await requireAnyRole(context.userId);
     const { data: promoted } = await supabaseAdmin
       .from("truck_capacity_model_versions")
       .select(
@@ -213,7 +226,8 @@ export const getTruckAccuracy = createServerFn({ method: "GET" })
 
 export const getTruckSettings = createServerFn({ method: "GET" })
   .middleware([denyLegacyBranchAccess])
-  .handler(async () => {
+  .handler(async ({ context }) => {
+    await requireAnyRole(context.userId, LOGISTICS_ADMIN_ROLES);
     const { data } = await supabaseAdmin
       .from("truck_capacity_settings")
       .select("*")
@@ -767,7 +781,8 @@ export const getTruckCapacityCoverage = createServerFn({ method: "POST" })
       })
       .parse(i),
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    await requireAnyRole(context.userId);
     const days = data.days ?? 30;
     const since = new Date();
     since.setUTCDate(since.getUTCDate() - days);
@@ -877,14 +892,24 @@ export const getForecastBoard = createServerFn({ method: "POST" })
       })
       .parse(i ?? {}),
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    await requireAnyRole(context.userId);
+    const scope = await scopedRouteCodesFor(context.userId);
+    let routeIds = data.routeIds;
+    if (scope.scoped) {
+      const { data: rs } = await supabaseAdmin.from("truck_capacity_routes").select("id, code").limit(5000);
+      const allowed = (rs ?? []).filter((r: any) => scope.codes?.has(String(r.code).toUpperCase())).map((r: any) => String(r.id));
+      routeIds = (routeIds ?? allowed).filter((id) => allowed.includes(id));
+      if (routeIds.length === 0) routeIds = ["00000000-0000-0000-0000-000000000000"];
+    }
     const { computeForecastBoard } = await import("./truck-capacity/board");
-    return computeForecastBoard({ routeIds: data.routeIds });
+    return computeForecastBoard({ routeIds });
   });
 
 export const listRouteCutoffs = createServerFn({ method: "GET" })
   .middleware([denyLegacyBranchAccess])
-  .handler(async () => {
+  .handler(async ({ context }) => {
+    await requireAnyRole(context.userId);
     const { data, error } = await supabaseAdmin
       .from("route_cutoffs")
       .select("*")
@@ -955,7 +980,8 @@ export const freezeForecastsNow = createServerFn({ method: "POST" })
 /** Latest forecast-freeze activity event (for the Settings readout). */
 export const getLastForecastFreeze = createServerFn({ method: "GET" })
   .middleware([denyLegacyBranchAccess])
-  .handler(async () => {
+  .handler(async ({ context }) => {
+    await requireAnyRole(context.userId);
     const { data } = await supabaseAdmin
       .from("activity_events")
       .select("id, created_at, message, metadata")
@@ -1119,7 +1145,8 @@ async function scopedRouteCodesFor(
     .select("sales_rep_code")
     .eq("id", userId)
     .maybeSingle();
-  const repCode = (profile as any)?.sales_rep_code
+  const isRep = await hasAnyRoleSrv(userId, ["sales_rep"]);
+  const repCode = isRep && (profile as any)?.sales_rep_code
     ? String((profile as any).sales_rep_code)
         .trim()
         .toUpperCase()

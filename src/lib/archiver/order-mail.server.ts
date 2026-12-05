@@ -300,7 +300,7 @@ export async function getMail(p: Ports, id: string) {
   ]);
   let emlUrl: string | null = null;
   if (msg.storage_path) {
-    const { data } = await p.db.storage.from(MAIL_BUCKET).createSignedUrl(msg.storage_path, 600);
+    const { data } = await p.db.storage.from(MAIL_BUCKET).createSignedUrl(msg.storage_path, 60);
     emlUrl = data?.signedUrl ?? null;
   }
   return {

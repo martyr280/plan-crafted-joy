@@ -322,7 +322,7 @@ export const askNelson = createServerFn({ method: "POST" })
             let result: unknown;
             try {
               const args = call.function?.arguments ? JSON.parse(call.function.arguments) : {};
-              result = await runTool(call.function.name, args);
+              result = await runTool(call.function.name, args, context.supabase as any);
             } catch (e) {
               result = { error: e instanceof Error ? e.message : String(e) };
             }

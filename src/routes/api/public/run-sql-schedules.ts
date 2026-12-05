@@ -22,18 +22,16 @@ export const Route = createFileRoute("/api/public/run-sql-schedules")({
           return { hour: Number(get("hour")), minute: Number(get("minute")), day: Number(get("day")), dow: ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(get("weekday")) };
         };
 
+        // Auth: managed cron secret or CRON_SECRET only. The publishable key is public and is never accepted.
+        const { authenticateCronRequest } = await import("@/integrations/supabase/cron-auth");
+        const okByManaged = !!process.env.LOVABLE_CRON_SECRET && (await authenticateCronRequest(request)) === null;
         const secret = process.env.CRON_SECRET;
-        const anonKey = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY;
-
         const auth = request.headers.get("authorization");
         const bearer = auth?.toLowerCase().startsWith("bearer ") ? auth.slice(7) : null;
         const xCron = request.headers.get("x-cron-secret");
-        const apikey = request.headers.get("apikey");
-
         const okBySecret = !!secret && (checkSecret(bearer, secret) || checkSecret(xCron, secret));
-        const okByAnon = !!anonKey && (checkSecret(apikey, anonKey) || checkSecret(bearer, anonKey));
 
-        if (!okBySecret && !okByAnon) {
+        if (!okByManaged && !okBySecret) {
           return new Response("unauthorized", { status: 401 });
         }
 
