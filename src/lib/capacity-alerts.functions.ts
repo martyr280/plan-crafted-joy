@@ -10,7 +10,9 @@ const MANAGER_ROLES = ["admin", "ops_logistics_admin"] as const;
 
 async function hasAnyRoleSrv(userId: string, roles: readonly string[]): Promise<boolean> {
   for (const role of roles) {
-    const { data } = await supabaseAdmin.rpc("has_role", { _user_id: userId, _role: role as any });
+    const { data, error } = await supabaseAdmin.rpc("has_role", { _user_id: userId, _role: role as any });
+    // A failed check is an error, not "no role" — callers would otherwise show an empty feed.
+    if (error) throw new Error("Unable to verify access");
     if (data) return true;
   }
   return false;
@@ -25,7 +27,8 @@ async function requireManager(userId: string) {
 async function repCodeOf(userId: string): Promise<string | null> {
   // Rep scope requires a current sales_rep role; the profile code itself is admin-assigned only.
   if (!(await hasAnyRoleSrv(userId, ["sales_rep"]))) return null;
-  const { data } = await db().from("profiles").select("sales_rep_code").eq("id", userId).maybeSingle();
+  const { data, error } = await db().from("profiles").select("sales_rep_code").eq("id", userId).maybeSingle();
+  if (error) throw new Error("Couldn't load your alerts. Try again.");
   return data?.sales_rep_code ? String(data.sales_rep_code).trim().toUpperCase() : null;
 }
 
@@ -171,7 +174,8 @@ export const listCapacityAlerts = createServerFn({ method: "POST" })
 
     let prefs: any = null;
     if (repCode) {
-      const { data: p } = await db().from("capacity_alert_prefs").select("*").eq("rep_code", repCode).maybeSingle();
+      const { data: p, error: pErr } = await db().from("capacity_alert_prefs").select("*").eq("rep_code", repCode).maybeSingle();
+      if (pErr) throw new Error("Couldn't load your alerts. Try again.");
       prefs = p ?? null;
     }
     return { alerts: alerts ?? [], unread, isManager, repCode, prefs };

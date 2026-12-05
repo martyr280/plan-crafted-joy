@@ -19,11 +19,11 @@ function pct(v: number | null | undefined) {
  */
 export function NotificationBell() {
   const [open, setOpen] = useState(false);
-  const { data, isLoading } = useCapacityAlerts("all");
+  const { data, isLoading, isError, refetch, isFetching } = useCapacityAlerts("all");
   const ack = useSetCapacityAlertStatus();
 
   const alerts = (data?.alerts ?? []) as any[];
-  const unread = data?.unread ?? 0;
+  const unread = isError ? 0 : (data?.unread ?? 0); // badge hidden on error, not "0"
   const visible = useMemo(() => alerts.slice(0, 30), [alerts]);
 
   async function onAck(id: string, status: "acknowledged" | "resolved") {
@@ -60,7 +60,13 @@ export function NotificationBell() {
         <Separator />
         <ScrollArea className="max-h-[420px]">
           {isLoading && <p className="px-4 py-6 text-sm text-muted-foreground">Loading…</p>}
-          {!isLoading && visible.length === 0 && (
+          {isError && (
+            <div className="px-4 py-6 text-sm text-destructive-text flex items-center justify-between gap-3">
+              <span>Couldn't load capacity alerts.</span>
+              <Button size="sm" variant="outline" onClick={() => refetch()} disabled={isFetching}>Retry</Button>
+            </div>
+          )}
+          {!isLoading && !isError && visible.length === 0 && (
             <p className="px-4 py-6 text-sm text-muted-foreground">No capacity alerts. Trucks are running above threshold.</p>
           )}
           {visible.map((a) => (

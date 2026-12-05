@@ -89,7 +89,7 @@ export function AlertsTab({ routes, isManager }: { routes: RouteRow[]; isManager
   }
 
   if (!isManager) {
-    return <RepAlertList rows={alertRows} loading={alerts.isLoading} onStatus={(id, status) => setStatus.mutate({ id, status })} />;
+    return <RepAlertList rows={alertRows} loading={alerts.isLoading} error={alerts.isError} onRetry={() => alerts.refetch()} onStatus={(id, status) => setStatus.mutate({ id, status })} />;
   }
 
   const wouldFire = (preview?.decisions ?? []).filter((d: any) => d.fired);
@@ -97,9 +97,9 @@ export function AlertsTab({ routes, isManager }: { routes: RouteRow[]; isManager
   return (
     <div className="space-y-4 mt-4">
       <div className="grid gap-3 sm:grid-cols-3">
-        <KpiCard label="Open alerts" value={String(openCount)} icon={<Bell className="w-5 h-5" />} />
+        <KpiCard label="Open alerts" value={alerts.isError ? "—" : String(openCount)} icon={<Bell className="w-5 h-5" />} />
         <KpiCard label="Active rules" value={String((rules.data?.rules ?? []).filter((r: any) => r.active).length)} icon={<AlertTriangle className="w-5 h-5" />} />
-        <KpiCard label="Alerts (all time)" value={String(alertRows.length)} icon={<Bell className="w-5 h-5" />} />
+        <KpiCard label="Alerts (all time)" value={alerts.isError ? "—" : String(alertRows.length)} icon={<Bell className="w-5 h-5" />} />
 
       </div>
 
@@ -298,7 +298,13 @@ export function AlertsTab({ routes, isManager }: { routes: RouteRow[]; isManager
                   </TableCell>
                 </TableRow>
               ))}
-              {alertRows.length === 0 && (
+              {alerts.isError && (
+                <TableRow><TableCell colSpan={10} className="text-sm text-destructive-text">
+                  Couldn't load alerts.{" "}
+                  <Button size="sm" variant="outline" onClick={() => alerts.refetch()}>Retry</Button>
+                </TableCell></TableRow>
+              )}
+              {!alerts.isError && alertRows.length === 0 && (
                 <TableRow><TableCell colSpan={10} className="text-sm text-muted-foreground">No alerts have fired yet.</TableCell></TableRow>
               )}
             </TableBody>
@@ -530,8 +536,8 @@ function GovernanceCard() {
 
 /* ----------------------------------------------------------- rep self view */
 
-function RepAlertList({ rows, loading, onStatus }: {
-  rows: any[]; loading: boolean;
+function RepAlertList({ rows, loading, error, onRetry, onStatus }: {
+  rows: any[]; loading: boolean; error?: boolean; onRetry?: () => void;
   onStatus: (id: string, status: "acknowledged" | "resolved") => void;
 }) {
   return (
@@ -539,7 +545,13 @@ function RepAlertList({ rows, loading, onStatus }: {
       <h3 className="font-semibold text-sm mb-1">Your capacity alerts</h3>
       <p className="text-xs text-muted-foreground mb-3">Alerts raised on the routes assigned to you.</p>
       {loading && <p className="text-sm text-muted-foreground">Loading…</p>}
-      {!loading && rows.length === 0 && <p className="text-sm text-muted-foreground">No alerts — your trucks are running above threshold.</p>}
+      {error && (
+        <div className="text-sm text-destructive-text flex items-center gap-3">
+          <span>Couldn't load your alerts.</span>
+          <Button size="sm" variant="outline" onClick={onRetry}>Retry</Button>
+        </div>
+      )}
+      {!loading && !error && rows.length === 0 && <p className="text-sm text-muted-foreground">No alerts — your trucks are running above threshold.</p>}
       <div className="space-y-3">
         {rows.map((a) => (
           <div key={a.id} className="border rounded-md p-3">
