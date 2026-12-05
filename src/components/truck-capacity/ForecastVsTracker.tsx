@@ -245,8 +245,9 @@ export function ForecastVsTracker() {
         </Card>
       )}
       {q.error && (
-        <Card className="p-4 text-sm text-destructive">
-          {q.error instanceof Error ? q.error.message : "Failed to load"}
+        <Card className="p-4 text-sm text-destructive flex items-center justify-between gap-3">
+          <span>{q.error instanceof Error ? q.error.message : "Failed to load"}</span>
+          <Button variant="outline" size="sm" onClick={() => q.refetch()} disabled={q.isFetching}>Retry</Button>
         </Card>
       )}
 

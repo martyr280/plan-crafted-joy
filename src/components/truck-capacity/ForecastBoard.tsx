@@ -48,7 +48,7 @@ export function ForecastBoard({ onSelectRoute }: { onSelectRoute: (routeId: stri
                 <span className="ml-1">({snap.snapshot_age_hours}h ago)</span>
               )}
             </>
-          ) : (
+          ) : q.isLoading || q.error ? null : (
             "No P21 snapshot yet"
           )}
           {snap?.snapshot_stale && (

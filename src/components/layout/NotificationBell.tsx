@@ -52,7 +52,7 @@ export function NotificationBell() {
           <div>
             <p className="text-sm font-semibold">Capacity alerts</p>
             <p className="text-xs text-muted-foreground">
-              {data?.isManager ? "All routes" : data?.repCode ? `Your routes (${data.repCode})` : "No rep code assigned"}
+              {data?.isManager ? "All routes" : data?.repCode ? `Your routes (${data.repCode})` : isError ? "Couldn't load alerts" : isLoading ? "" : "No rep code assigned"}
             </p>
           </div>
           {unread > 0 && <Badge variant="destructive">{unread} new</Badge>}
