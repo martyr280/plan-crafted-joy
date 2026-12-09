@@ -178,7 +178,7 @@ Manual sync (admin only) is also available via the `syncE2GReport` server functi
 
 ### Idempotency
 
-`order.submit` requires `idempotencyKey` (non-empty string). Successful results are persisted locally and replayed on repeat submits (`replayed: true`), and concurrent submits for the same key are coalesced into one. The store file is `order-submit-idempotency.json` under `AGENT_DATA_DIR` (or next to the exe, else the working directory). Failed submits are not stored.
+`order.submit` currently refuses every job with a not-implemented error: P21 order creation is not connected yet, so no order is created and no order id is returned. Once it is connected: `order.submit` requires `idempotencyKey` (non-empty string). Successful results are persisted locally and replayed on repeat submits (`replayed: true`), and concurrent submits for the same key are coalesced into one. The store file is `order-submit-idempotency.json` under `AGENT_DATA_DIR` (or next to the exe, else the working directory). Failed submits are not stored.
 
 ## Adding new job kinds
 

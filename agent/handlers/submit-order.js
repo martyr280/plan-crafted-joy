@@ -1,4 +1,3 @@
-import { query } from "../sql.js";
 import { readFileSync, writeFileSync, mkdirSync, renameSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
 
@@ -32,8 +31,14 @@ function saveStore(store) {
   renameSync(tmp, path);
 }
 
+// P21 order creation is not wired up yet. Until it is, order.submit refuses every
+// job (including replays from the local store) so it can never report an order id.
+const ORDER_CREATION_IMPLEMENTED = false;
+const NOT_IMPLEMENTED = "order.submit is not implemented: P21 order creation is not connected yet (no order was created)";
+
 // payload: { customerId, poNumber, lines: [{ sku, qty, unitPrice }], idempotencyKey }
 export async function submitOrder(payload) {
+  if (!ORDER_CREATION_IMPLEMENTED) throw new Error(NOT_IMPLEMENTED);
   const { customerId, poNumber, lines, idempotencyKey } = payload ?? {};
   if (typeof idempotencyKey !== "string" || !idempotencyKey.trim()) {
     throw new Error("idempotencyKey is required (non-empty string)");
@@ -72,21 +77,10 @@ export async function submitOrder(payload) {
       if (!customerId || !Array.isArray(lines) || lines.length === 0) {
         throw new Error("customerId and lines[] are required");
       }
-      // TODO: replace with the real P21 order-creation stored procedure / API.
-      // This is a placeholder that returns a fake order number so the bridge can be
-      // tested end-to-end before the production sproc is wired up.
-      const rows = await query("SELECT GETDATE() AS now");
-      const fakeOrderNo = `P21-${Math.floor(Math.random() * 900000 + 100000)}`;
-      const result = {
-        p21_order_id: fakeOrderNo,
-        submitted_at: rows[0].now,
-        customerId,
-        poNumber,
-        lineCount: lines.length,
-      };
-      again[key] = result;
-      saveStore(again);
-      resolveFn(result);
+      // TODO: create the order with the real P21 order-creation stored procedure / API
+      // (query() from ../sql.js), then store the real result: again[key] = result;
+      // saveStore(again); resolveFn(result). Never return a made-up order id.
+      throw new Error(NOT_IMPLEMENTED);
     } catch (e) {
       rejectFn(e);
     } finally {

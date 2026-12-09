@@ -4,6 +4,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import { assertAdmin, runJob, bucketFor, applyE2GSnapshot, applyPricerSync, isTransientBackendError, sanitizeBridgeSql } from "./p21.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { assertP21OrderSubmitEnabled } from "./p21-order-submit";
 
 const EnqueueSchema = z.object({
   kind: z.string().min(1).max(64),
@@ -16,6 +17,7 @@ export const enqueueP21Job = createServerFn({ method: "POST" })
   .inputValidator((input) => EnqueueSchema.parse(input))
   .handler(async ({ data, context }) => {
     await assertAdmin(context.supabase, context.userId);
+    if (data.kind.trim().toLowerCase() === "order.submit") assertP21OrderSubmitEnabled();
     return runJob(data.kind, data.payload, data.timeoutMs);
   });
 
@@ -324,6 +326,9 @@ export const submitOrderToP21 = createServerFn({ method: "POST" })
     const { data: roles } = await context.supabase.from("user_roles").select("role").eq("user_id", userId);
     const allowed = (roles ?? []).some((r: any) => r.role === "admin" || r.role === "ops_orders");
     if (!allowed) throw new Error("Not authorized to submit orders");
+
+    // P21 order creation is not connected yet: stop before the claim, any write, or a bridge job.
+    assertP21OrderSubmitEnabled();
 
     // Atomic claim: only one request can move pending_review -> approved (in-flight).
     const { data: claimed, error: claimErr } = await supabaseAdmin

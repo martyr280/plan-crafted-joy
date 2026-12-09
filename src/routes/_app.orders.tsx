@@ -21,6 +21,7 @@ import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
 import { useAuth } from "@/lib/auth";
 import { submitOrderToP21 } from "@/lib/p21.functions";
+import { P21_ORDER_SUBMIT_ENABLED } from "@/lib/p21-order-submit";
 import { reExtractOrderLineItems, resolveOrderLineSku } from "@/lib/inbound-email.functions";
 import { useServerFn } from "@tanstack/react-start";
 
@@ -119,6 +120,7 @@ function OrdersPage() {
   }
 
   async function approve(o: any) {
+    if (!P21_ORDER_SUBMIT_ENABLED) return;
     if (submittingRef.current) return;
     submittingRef.current = true;
     setSubmitting(true);
@@ -339,7 +341,12 @@ function OrdersPage() {
                 </div>
                 {selected.status === "pending_review" && (
                   <div className="flex gap-2 flex-wrap">
-                    <Button onClick={() => setConfirmApprove(selected)} disabled={submitting} className="flex-1">
+                    <Button
+                      onClick={() => { if (P21_ORDER_SUBMIT_ENABLED) setConfirmApprove(selected); }}
+                      disabled={submitting || !P21_ORDER_SUBMIT_ENABLED}
+                      aria-describedby={P21_ORDER_SUBMIT_ENABLED ? undefined : "p21-submit-not-connected"}
+                      className="flex-1"
+                    >
                       {submitting
                         ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Submitting…</>
                         : <><CheckCircle2 className="w-4 h-4 mr-2" /> Approve & Submit to P21</>}
@@ -357,6 +364,11 @@ function OrdersPage() {
                       Re-extract line items
                     </Button>
                     <Button variant="outline" disabled={submitting || rejecting} onClick={() => setConfirmReject(selected)}><X className="w-4 h-4 mr-2" /> Reject</Button>
+                    {!P21_ORDER_SUBMIT_ENABLED && (
+                      <p id="p21-submit-not-connected" className="basis-full text-sm text-muted-foreground">
+                        P21 submission isn't connected yet, so orders can't be approved here. Reject and Re-extract still work.
+                      </p>
+                    )}
                   </div>
                 )}
                 {selected.p21_order_id && <p className="text-sm text-muted-foreground">P21 ID: {selected.p21_order_id}</p>}
@@ -366,11 +378,15 @@ function OrdersPage() {
         </SheetContent>
       </Sheet>
 
-      <AlertDialog open={!!confirmApprove} onOpenChange={(o) => { if (!o && !submitting) setConfirmApprove(null); }}>
+      <AlertDialog open={P21_ORDER_SUBMIT_ENABLED && !!confirmApprove} onOpenChange={(o) => { if (!o && !submitting) setConfirmApprove(null); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Submit this order to P21?</AlertDialogTitle>
-            <AlertDialogDescription>This creates a real order in P21. Check the summary first.</AlertDialogDescription>
+            <AlertDialogDescription>
+              {P21_ORDER_SUBMIT_ENABLED
+                ? "This creates a real order in P21. Check the summary first."
+                : "P21 submission isn't connected yet. Nothing will be sent to P21."}
+            </AlertDialogDescription>
           </AlertDialogHeader>
           {confirmApprove && (
             <dl className="grid grid-cols-2 gap-y-1 text-sm">
